@@ -1,8 +1,5 @@
-use crate::dominio::alumnos_registrados::AlumnosRegistrados;
 use crate::dominio::clase::Clase;
-use crate::dominio::codigos_postales::CodigosPostales;
 use crate::dominio::error_agregar_clase::ErrorAgregarClase;
-use crate::dominio::error_busqueda_sustituto::ErrorBusquedaSustituto;
 use crate::dominio::error_margen::ErrorMargen;
 use std::collections::{BTreeMap, HashSet};
 use std::time::{Duration, SystemTime};
@@ -11,18 +8,12 @@ const DURACION_CLASE: Duration = Duration::from_secs(45 * 60);
 
 pub struct Agenda {
     clases: BTreeMap<SystemTime, Clase>,
-    codigo_postal_coche: Option<String>,
-    alumnos: AlumnosRegistrados,
-    codigos: CodigosPostales,
 }
 
 impl Agenda {
-    pub fn new(alumnos: AlumnosRegistrados, codigos: CodigosPostales) -> Self {
+    pub(crate) fn new() -> Self {
         Agenda {
             clases: BTreeMap::new(),
-            codigo_postal_coche: None,
-            alumnos,
-            codigos,
         }
     }
 
@@ -31,9 +22,6 @@ impl Agenda {
         inicio: SystemTime,
         numero_alumno: u32,
     ) -> Result<(), ErrorAgregarClase> {
-        if !self.alumnos.esta_registrado(numero_alumno) {
-            return Err(ErrorAgregarClase::AlumnoNoRegistrado);
-        }
         let anterior = self.clases.range(..=inicio).next_back();
         if anterior.is_some_and(|(&otra, _)| otra + DURACION_CLASE > inicio) {
             return Err(ErrorAgregarClase::Solapada);
@@ -66,27 +54,9 @@ impl Agenda {
             .margen(inicio)
     }
 
-    pub fn registrar_ubicacion_coche(&mut self, codigo_postal: String) {
-        self.codigo_postal_coche = Some(codigo_postal);
-    }
-
-    pub fn alumnos_alcanzables(
-        &self,
-        inicio: SystemTime,
-    ) -> Result<HashSet<u32>, ErrorBusquedaSustituto> {
-        let clase = self
-            .clases
-            .get(&inicio)
-            .ok_or(ErrorMargen::ClaseInexistente)?;
-        let margen = clase.margen(inicio)?;
-        let codigo_postal_coche = self
-            .codigo_postal_coche
-            .as_ref()
-            .ok_or(ErrorBusquedaSustituto::SinUbicacionCoche)?;
-        let mut alcanzables =
-            self.alumnos
-                .alcanzables(&self.codigos, codigo_postal_coche, margen)?;
-        clase.quitar_su_alumno_de(&mut alcanzables);
-        Ok(alcanzables)
+    pub fn quitar_alumno_de_la_clase(&self, inicio: SystemTime, alumnos: &mut HashSet<u32>) {
+        if let Some(clase) = self.clases.get(&inicio) {
+            clase.quitar_su_alumno_de(alumnos);
+        }
     }
 }
