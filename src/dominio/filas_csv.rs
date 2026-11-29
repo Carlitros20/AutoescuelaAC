@@ -1,4 +1,4 @@
-use crate::error_carga_csv::ErrorCargaCsv;
+use crate::dominio::error_carga_csv::ErrorCargaCsv;
 
 pub(crate) fn filas_csv<const CAMPOS: usize>(
     csv: &str,

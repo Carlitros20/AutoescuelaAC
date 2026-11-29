@@ -1,5 +1,5 @@
-use crate::error_codigo_postal::ErrorCodigoPostal;
-use crate::error_margen::ErrorMargen;
+use crate::dominio::error_codigo_postal::ErrorCodigoPostal;
+use crate::dominio::error_margen::ErrorMargen;
 
 #[derive(Debug, PartialEq)]
 pub enum ErrorBusquedaSustituto {

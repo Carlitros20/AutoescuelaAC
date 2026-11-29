@@ -1,9 +1,9 @@
-use crate::alumnos_registrados::AlumnosRegistrados;
-use crate::clase::Clase;
-use crate::codigos_postales::CodigosPostales;
-use crate::error_agregar_clase::ErrorAgregarClase;
-use crate::error_busqueda_sustituto::ErrorBusquedaSustituto;
-use crate::error_margen::ErrorMargen;
+use crate::dominio::alumnos_registrados::AlumnosRegistrados;
+use crate::dominio::clase::Clase;
+use crate::dominio::codigos_postales::CodigosPostales;
+use crate::dominio::error_agregar_clase::ErrorAgregarClase;
+use crate::dominio::error_busqueda_sustituto::ErrorBusquedaSustituto;
+use crate::dominio::error_margen::ErrorMargen;
 use std::collections::{BTreeMap, HashSet};
 use std::time::{Duration, SystemTime};
 

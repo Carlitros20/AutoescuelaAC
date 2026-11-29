@@ -1,11 +1,11 @@
-use autoescuela_ac::agenda::Agenda;
-use autoescuela_ac::alumnos_registrados::AlumnosRegistrados;
-use autoescuela_ac::codigos_postales::CodigosPostales;
-use autoescuela_ac::error_agregar_clase::ErrorAgregarClase;
-use autoescuela_ac::error_busqueda_sustituto::ErrorBusquedaSustituto;
-use autoescuela_ac::error_carga_csv::ErrorCargaCsv;
-use autoescuela_ac::error_codigo_postal::ErrorCodigoPostal;
-use autoescuela_ac::error_margen::ErrorMargen;
+use autoescuela_ac::dominio::agenda::Agenda;
+use autoescuela_ac::dominio::alumnos_registrados::AlumnosRegistrados;
+use autoescuela_ac::dominio::codigos_postales::CodigosPostales;
+use autoescuela_ac::dominio::error_agregar_clase::ErrorAgregarClase;
+use autoescuela_ac::dominio::error_busqueda_sustituto::ErrorBusquedaSustituto;
+use autoescuela_ac::dominio::error_carga_csv::ErrorCargaCsv;
+use autoescuela_ac::dominio::error_codigo_postal::ErrorCodigoPostal;
+use autoescuela_ac::dominio::error_margen::ErrorMargen;
 use std::collections::HashSet;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 

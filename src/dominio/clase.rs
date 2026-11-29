@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 use std::time::{Duration, SystemTime};
 
-use crate::error_margen::ErrorMargen;
+use crate::dominio::error_margen::ErrorMargen;
 
 pub struct Clase {
     numero_alumno: u32,

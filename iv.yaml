@@ -1,5 +1,5 @@
 lenguaje: rust
-entidad: src/agenda.rs
+entidad: src/dominio/agenda.rs
 automatizar:
   fichero: Makefile
   orden: make
