@@ -1,6 +1,6 @@
 lenguaje: rust
-entidad: src/dominio/agenda.rs
+entidad: src/alumno.rs
 automatizar:
   fichero: Makefile
   orden: make
-test: tests/hu001.rs
+test: src/agenda.rs
