@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::time::{Duration, SystemTime};
 
 use crate::dni::Dni;
@@ -18,6 +19,10 @@ impl Clase {
 
     pub(crate) fn registrar_aviso(&mut self, instante: SystemTime) {
         self.aviso_cancelacion = Some(instante);
+    }
+
+    pub(crate) fn quitar_su_alumno_de(&self, alumnos: &mut HashSet<Dni>) {
+        alumnos.remove(&self.dni_alumno);
     }
 
     pub(crate) fn margen(&self, inicio: SystemTime) -> Result<Duration, ErrorMargen> {

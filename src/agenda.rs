@@ -86,12 +86,18 @@ impl Agenda {
         &self,
         inicio: SystemTime,
     ) -> Result<HashSet<Dni>, ErrorBusquedaSustituto> {
-        let margen = self.margen(inicio)?;
+        let clase = self
+            .clases
+            .get(&inicio)
+            .ok_or(ErrorMargen::ClaseInexistente)?;
+        let margen = clase.margen(inicio)?;
         let coche = self
             .ubicacion_coche
             .as_ref()
             .ok_or(ErrorBusquedaSustituto::SinUbicacionCoche)?;
-        Ok(self.alumnos.alcanzables_desde(coche, margen))
+        let mut alcanzables = self.alumnos.alcanzables_desde(coche, margen);
+        clase.quitar_su_alumno_de(&mut alcanzables);
+        Ok(alcanzables)
     }
 }
 
@@ -266,6 +272,19 @@ mod tests {
             alcanzables_con_aviso_a_las_y_coche_en_18007(hora(16, 55)),
             Ok(HashSet::from([Dni::new(11111111, 'A')])),
             "con 5 minutos solo se llega a 18007"
+        );
+    }
+
+    #[test]
+    fn el_alumno_que_cancela_no_sale_entre_los_alcanzables() {
+        let mut agenda = agenda_con_clase_a_las_17();
+        agenda.registrar_aviso(hora(17, 0), hora(16, 10)).unwrap();
+        agenda.registrar_ubicacion_coche(codigo_postal("18001"), hora(16, 10));
+
+        assert_eq!(
+            agenda.alumnos_alcanzables(hora(17, 0)),
+            Ok(HashSet::new()),
+            "el alumno de la clase de las 17:00 está en 18001 como el coche, pero es el que la cancela"
         );
     }
 
