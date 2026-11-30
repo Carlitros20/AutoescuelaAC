@@ -1,3 +1,7 @@
+use std::time::Duration;
+
+const TIEMPO_A_UN_CONTIGUO: Duration = Duration::from_secs(10 * 60);
+
 #[derive(Debug, PartialEq)]
 pub enum ErrorCodigoPostal {
     MalEscrito,
@@ -19,6 +23,16 @@ impl CodigoPostal {
         let este: u32 = self.codigo.parse().expect("tiene cinco cifras");
         let otro: u32 = otro.codigo.parse().expect("tiene cinco cifras");
         este.abs_diff(otro) == 1
+    }
+
+    pub(crate) fn tiempo_hasta(&self, destino: &CodigoPostal) -> Option<Duration> {
+        if self.codigo == destino.codigo {
+            Some(Duration::ZERO)
+        } else if self.es_contiguo_a(destino) {
+            Some(TIEMPO_A_UN_CONTIGUO)
+        } else {
+            None
+        }
     }
 }
 
@@ -82,6 +96,33 @@ mod tests {
         assert!(
             !codigo.es_contiguo_a(&codigo_postal("18007")),
             "un código postal no es contiguo a sí mismo"
+        );
+    }
+
+    #[test]
+    fn en_el_mismo_codigo_postal_no_hay_que_desplazarse() {
+        assert_eq!(
+            codigo_postal("18007").tiempo_hasta(&codigo_postal("18007")),
+            Some(Duration::ZERO),
+            "el coche y el alumno están en el mismo código postal"
+        );
+    }
+
+    #[test]
+    fn a_un_codigo_postal_contiguo_se_tardan_10_minutos() {
+        assert_eq!(
+            codigo_postal("18007").tiempo_hasta(&codigo_postal("18008")),
+            Some(Duration::from_secs(10 * 60)),
+            "18008 es contiguo a 18007"
+        );
+    }
+
+    #[test]
+    fn a_un_codigo_postal_que_no_es_contiguo_no_se_llega() {
+        assert_eq!(
+            codigo_postal("18007").tiempo_hasta(&codigo_postal("18009")),
+            None,
+            "18009 no es contiguo a 18007"
         );
     }
 }
