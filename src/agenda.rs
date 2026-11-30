@@ -1,7 +1,10 @@
+use crate::alumnos_registrados::AlumnosRegistrados;
 use crate::clase::Clase;
+use crate::codigo_postal::CodigoPostal;
+use crate::dni::Dni;
 use crate::error_margen::ErrorMargen;
 use crate::ubicacion_coche::UbicacionCoche;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::time::{Duration, SystemTime};
 
 const DURACION_CLASE: Duration = Duration::from_secs(45 * 60);
@@ -11,16 +14,30 @@ pub enum ErrorAgregarClase {
     Solapada,
 }
 
+#[derive(Debug, PartialEq)]
+pub enum ErrorBusquedaSustituto {
+    Margen(ErrorMargen),
+    SinUbicacionCoche,
+}
+
+impl From<ErrorMargen> for ErrorBusquedaSustituto {
+    fn from(error: ErrorMargen) -> Self {
+        ErrorBusquedaSustituto::Margen(error)
+    }
+}
+
 pub struct Agenda {
     clases: BTreeMap<SystemTime, Clase>,
     ubicacion_coche: Option<UbicacionCoche>,
+    alumnos: AlumnosRegistrados,
 }
 
 impl Agenda {
-    pub fn new() -> Self {
+    pub fn new(alumnos: AlumnosRegistrados) -> Self {
         Agenda {
             clases: BTreeMap::new(),
             ubicacion_coche: None,
+            alumnos,
         }
     }
 
@@ -60,11 +77,29 @@ impl Agenda {
             .ok_or(ErrorMargen::ClaseInexistente)?
             .margen(inicio)
     }
+
+    pub fn registrar_ubicacion_coche(&mut self, codigo_postal: CodigoPostal, instante: SystemTime) {
+        self.ubicacion_coche = Some(UbicacionCoche::new(codigo_postal, instante));
+    }
+
+    pub fn alumnos_alcanzables(
+        &self,
+        inicio: SystemTime,
+    ) -> Result<HashSet<Dni>, ErrorBusquedaSustituto> {
+        let margen = self.margen(inicio)?;
+        let coche = self
+            .ubicacion_coche
+            .as_ref()
+            .ok_or(ErrorBusquedaSustituto::SinUbicacionCoche)?;
+        Ok(self.alumnos.alcanzables_desde(coche, margen))
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::alumno::Alumno;
+    use crate::codigo_postal::CodigoPostal;
     use crate::dni::Dni;
     use std::time::UNIX_EPOCH;
 
@@ -79,8 +114,27 @@ mod tests {
         agenda.agregar_clase(inicio, Clase::new(Dni::new(12345678, 'Z')))
     }
 
+    fn codigo_postal(codigo: &str) -> CodigoPostal {
+        CodigoPostal::new(codigo.to_string()).unwrap()
+    }
+
+    fn agenda_con_alumnos_en_18001_18007_y_18008() -> Agenda {
+        let mut alumnos = AlumnosRegistrados::new();
+        for (dni, codigo) in [
+            (Dni::new(12345678, 'Z'), "18001"),
+            (Dni::new(11111111, 'A'), "18007"),
+            (Dni::new(22222222, 'A'), "18008"),
+        ] {
+            alumnos.registrar(
+                dni,
+                Alumno::new("Alumno".to_string(), codigo_postal(codigo)),
+            );
+        }
+        Agenda::new(alumnos)
+    }
+
     fn agenda_con_clase_a_las_17() -> Agenda {
-        let mut agenda = Agenda::new();
+        let mut agenda = agenda_con_alumnos_en_18001_18007_y_18008();
         agregar_clase_a_las(&mut agenda, hora(17, 0)).unwrap();
         agenda
     }
@@ -186,6 +240,56 @@ mod tests {
             agregar_clase_a_las(&mut agenda, hora(16, 15)),
             Ok(()),
             "una clase a las 16:15 acaba justo a las 17:00"
+        );
+    }
+
+    fn alcanzables_con_aviso_a_las_y_coche_en_18007(
+        aviso: SystemTime,
+    ) -> Result<HashSet<Dni>, ErrorBusquedaSustituto> {
+        let mut agenda = agenda_con_clase_a_las_17();
+        agenda.registrar_aviso(hora(17, 0), aviso).unwrap();
+        agenda.registrar_ubicacion_coche(codigo_postal("18007"), aviso);
+        agenda.alumnos_alcanzables(hora(17, 0))
+    }
+
+    #[test]
+    fn se_sabe_a_que_alumnos_se_llega_con_el_margen_de_la_clase() {
+        assert_eq!(
+            alcanzables_con_aviso_a_las_y_coche_en_18007(hora(16, 10)),
+            Ok(HashSet::from([
+                Dni::new(11111111, 'A'),
+                Dni::new(22222222, 'A')
+            ])),
+            "con 50 minutos se llega a 18007 y a su contiguo 18008, pero no a 18001"
+        );
+        assert_eq!(
+            alcanzables_con_aviso_a_las_y_coche_en_18007(hora(16, 55)),
+            Ok(HashSet::from([Dni::new(11111111, 'A')])),
+            "con 5 minutos solo se llega a 18007"
+        );
+    }
+
+    #[test]
+    fn sin_margen_no_se_busca_sustituto() {
+        let mut agenda = agenda_con_clase_a_las_17();
+        agenda.registrar_ubicacion_coche(codigo_postal("18007"), hora(16, 10));
+
+        assert_eq!(
+            agenda.alumnos_alcanzables(hora(17, 0)),
+            Err(ErrorBusquedaSustituto::Margen(ErrorMargen::SinAviso)),
+            "la clase de las 17:00 no se ha cancelado"
+        );
+    }
+
+    #[test]
+    fn sin_saber_donde_esta_el_coche_no_se_busca_sustituto() {
+        let mut agenda = agenda_con_clase_a_las_17();
+        agenda.registrar_aviso(hora(17, 0), hora(16, 10)).unwrap();
+
+        assert_eq!(
+            agenda.alumnos_alcanzables(hora(17, 0)),
+            Err(ErrorBusquedaSustituto::SinUbicacionCoche),
+            "sin la ubicación del coche no se sabe desde dónde se sale"
         );
     }
 }
