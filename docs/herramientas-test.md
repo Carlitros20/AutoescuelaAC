@@ -4,12 +4,9 @@
 
 Se buscan aserciones, marcos de test y runners en la documentación oficial de Rust y en crates.io. Solo se tienen en cuenta los que hayan publicado una versión en el último año. Como el guion pide buscar bibliotecas que digan ofrecer *specs* o estilo BDD, también se buscan en crates.io los términos «bdd», «spec» y «rspec».
 
-## Criterios de aceptación
+## Criterio de aceptación
 
-Por orden de prioridad:
-
-1. **No escribe en los fuentes**: funciona con el proyecto montado en solo lectura, configurando dónde escribe.
-2. **Coste de ejecución**: tiempo de ejecutar los tests, medido en `rust:1.99.0-slim`.
+**Coste de ejecución**: tiempo de ejecutar los tests, medido en `rust:1.99.0-slim`.
 
 ## Herramientas consideradas
 
@@ -27,7 +24,7 @@ Por orden de prioridad:
 
 ### Aserciones
 
-`assert!` y `assert_eq!`, `assert2`, `assertables` y `googletest` pasan los tests con el proyecto montado en solo lectura y `CARGO_TARGET_DIR` fuera de los fuentes ([captura](../img/bibliotecas-solo-lectura.png)). Este criterio no descarta ninguna. El tiempo de `cargo test` se ha medido con el mismo test en cada una; la primera vez incluye compilar ([captura](../img/bibliotecas-coste.png)).
+El tiempo de `cargo test` se ha medido con el mismo test en cada una; la primera vez incluye compilar ([captura](../img/bibliotecas-coste.png)).
 
 - **`assert!`, `assert_eq!` y `assert_ne!`**: vienen con el lenguaje. 0,124 s la primera vez y 0,026 s las siguientes.
 - **`debug_assert!`, `debug_assert_eq!` y `debug_assert_ne!`**: las mismas aserciones, pero se desactivan al compilar en release, así que no sirven para tests.
@@ -55,4 +52,4 @@ Por orden de prioridad:
 - **Marco de test**: `#[test]` con libtest.
 - **Runner**: `cargo test`.
 
-Todas las opciones pasan el primer criterio, así que decide el coste de ejecución. Las aserciones y el marco del lenguaje son los que menos tardan: 0,124 s la primera vez, frente a 0,265 s de `assertables` y 2,104 s de `spectacular`, las siguientes más rápidas de cada tipo, y en las demás ejecuciones ninguna tarda menos. Con el mismo test, `cargo test` tarda menos que `cargo-nextest`. Según su documentación, `cargo-nextest` gana en proyectos grandes, con muchos binarios de test, que no es el caso. Hay que configurar `CARGO_TARGET_DIR` para no escribir en los fuentes.
+Las aserciones y el marco del lenguaje son los que menos tardan: 0,124 s la primera vez, frente a 0,265 s de `assertables` y 2,104 s de `spectacular`, las siguientes más rápidas de cada tipo, y en las demás ejecuciones ninguna tarda menos. Con el mismo test, `cargo test` tarda menos que `cargo-nextest`. Según su documentación, `cargo-nextest` gana en proyectos grandes, con muchos binarios de test, que no es el caso. Hay que configurar `CARGO_TARGET_DIR` para no escribir en los fuentes.
