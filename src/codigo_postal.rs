@@ -14,6 +14,12 @@ impl CodigoPostal {
         }
         Ok(CodigoPostal { codigo })
     }
+
+    pub(crate) fn es_contiguo_a(&self, otro: &CodigoPostal) -> bool {
+        let este: u32 = self.codigo.parse().expect("tiene cinco cifras");
+        let otro: u32 = otro.codigo.parse().expect("tiene cinco cifras");
+        este.abs_diff(otro) == 1
+    }
 }
 
 #[cfg(test)]
@@ -41,5 +47,41 @@ mod tests {
                 "{codigo} {motivo}"
             );
         }
+    }
+
+    fn codigo_postal(codigo: &str) -> CodigoPostal {
+        CodigoPostal::new(codigo.to_string()).unwrap()
+    }
+
+    #[test]
+    fn dos_codigos_postales_que_se_diferencian_en_1_son_contiguos() {
+        let codigo = codigo_postal("18007");
+
+        assert!(
+            codigo.es_contiguo_a(&codigo_postal("18006")),
+            "18007 y 18006 se diferencian en 1"
+        );
+        assert!(
+            codigo.es_contiguo_a(&codigo_postal("18008")),
+            "18007 y 18008 se diferencian en 1"
+        );
+        assert!(
+            codigo_postal("04001").es_contiguo_a(&codigo_postal("04002")),
+            "el cero de delante no cuenta: 04001 y 04002 se diferencian en 1"
+        );
+    }
+
+    #[test]
+    fn dos_codigos_postales_que_no_se_diferencian_en_1_no_son_contiguos() {
+        let codigo = codigo_postal("18007");
+
+        assert!(
+            !codigo.es_contiguo_a(&codigo_postal("18009")),
+            "18007 y 18009 se diferencian en 2"
+        );
+        assert!(
+            !codigo.es_contiguo_a(&codigo_postal("18007")),
+            "un código postal no es contiguo a sí mismo"
+        );
     }
 }
