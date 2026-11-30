@@ -1,13 +1,13 @@
-use crate::coordenadas::Coordenadas;
+use crate::codigo_postal::CodigoPostal;
 use std::time::SystemTime;
 
 pub struct UbicacionCoche {
-    ubi: Coordenadas,
+    ubi: CodigoPostal,
     instante: SystemTime,
 }
 
 impl UbicacionCoche {
-    pub(crate) fn new(ubi: Coordenadas, instante: SystemTime) -> Self {
+    pub(crate) fn new(ubi: CodigoPostal, instante: SystemTime) -> Self {
         UbicacionCoche { ubi, instante }
     }
 }

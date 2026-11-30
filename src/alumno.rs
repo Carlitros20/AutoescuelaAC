@@ -1,12 +1,12 @@
-use crate::coordenadas::Coordenadas;
+use crate::codigo_postal::CodigoPostal;
 
 pub struct Alumno {
     nombre: String,
-    direccion: Coordenadas,
+    direccion: CodigoPostal,
 }
 
 impl Alumno {
-    pub(crate) fn new(nombre: String, direccion: Coordenadas) -> Self {
+    pub(crate) fn new(nombre: String, direccion: CodigoPostal) -> Self {
         Alumno { nombre, direccion }
     }
 }
