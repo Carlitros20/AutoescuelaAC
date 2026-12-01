@@ -9,6 +9,7 @@ pub enum ErrorCargaAlumnos {
     FilaIncompleta,
     DniMalEscrito,
     CodigoPostalMalEscrito,
+    DniRepetido,
 }
 
 pub struct AlumnosRegistrados {
@@ -26,6 +27,9 @@ impl AlumnosRegistrados {
         let mut registrados = AlumnosRegistrados::new();
         for fila in contenido.lines().skip(1) {
             let (dni, alumno) = leer_fila(fila)?;
+            if registrados.esta_registrado(&dni) {
+                return Err(ErrorCargaAlumnos::DniRepetido);
+            }
             registrados.registrar(dni, alumno);
         }
         Ok(registrados)
@@ -145,6 +149,15 @@ mod tests {
         assert!(
             alumnos.esta_registrado(&Dni::new(52, 'H')),
             "52******H está en datos/alumnos.csv"
+        );
+    }
+
+    #[test]
+    fn dos_alumnos_con_el_mismo_dni_dan_error() {
+        assert_eq!(
+            cargar("Lu*** Sá***,52******H,18004\nMa*** To***,52******H,18005\n").err(),
+            Some(ErrorCargaAlumnos::DniRepetido),
+            "si se registraran los dos, el segundo sustituiría al primero"
         );
     }
 
