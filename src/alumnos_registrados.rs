@@ -18,6 +18,10 @@ impl AlumnosRegistrados {
         self.alumnos.insert(dni, alumno);
     }
 
+    pub(crate) fn esta_registrado(&self, dni: &Dni) -> bool {
+        self.alumnos.contains_key(dni)
+    }
+
     pub(crate) fn alcanzables_desde(
         &self,
         coche: &UbicacionCoche,

@@ -12,6 +12,7 @@ const DURACION_CLASE: Duration = Duration::from_secs(45 * 60);
 #[derive(Debug, PartialEq)]
 pub enum ErrorAgregarClase {
     Solapada,
+    AlumnoNoRegistrado,
 }
 
 #[derive(Debug, PartialEq)]
@@ -44,8 +45,11 @@ impl Agenda {
     pub fn agregar_clase(
         &mut self,
         inicio: SystemTime,
-        clase: Clase,
+        dni_alumno: Dni,
     ) -> Result<(), ErrorAgregarClase> {
+        if !self.alumnos.esta_registrado(&dni_alumno) {
+            return Err(ErrorAgregarClase::AlumnoNoRegistrado);
+        }
         let anterior = self.clases.range(..=inicio).next_back();
         if anterior.is_some_and(|(&otra, _)| otra + DURACION_CLASE > inicio) {
             return Err(ErrorAgregarClase::Solapada);
@@ -54,7 +58,7 @@ impl Agenda {
         if siguiente.is_some_and(|(&otra, _)| inicio + DURACION_CLASE > otra) {
             return Err(ErrorAgregarClase::Solapada);
         }
-        self.clases.insert(inicio, clase);
+        self.clases.insert(inicio, Clase::new(dni_alumno));
         Ok(())
     }
 
@@ -117,7 +121,7 @@ mod tests {
         agenda: &mut Agenda,
         inicio: SystemTime,
     ) -> Result<(), ErrorAgregarClase> {
-        agenda.agregar_clase(inicio, Clase::new(Dni::new(12345678, 'Z')))
+        agenda.agregar_clase(inicio, Dni::new(12345678, 'Z'))
     }
 
     fn codigo_postal(codigo: &str) -> CodigoPostal {
@@ -246,6 +250,22 @@ mod tests {
             agregar_clase_a_las(&mut agenda, hora(16, 15)),
             Ok(()),
             "una clase a las 16:15 acaba justo a las 17:00"
+        );
+    }
+
+    #[test]
+    fn no_se_puede_agregar_una_clase_de_un_alumno_no_registrado() {
+        let mut agenda = agenda_con_alumnos_en_18001_18007_y_18008();
+
+        assert_eq!(
+            agenda.agregar_clase(hora(17, 0), Dni::new(99999999, 'R')),
+            Err(ErrorAgregarClase::AlumnoNoRegistrado),
+            "el alumno 99999999R no está registrado en la autoescuela"
+        );
+        assert_eq!(
+            agenda.margen(hora(17, 0)),
+            Err(ErrorMargen::ClaseInexistente),
+            "la clase del alumno no registrado no debería quedarse en la agenda"
         );
     }
 
