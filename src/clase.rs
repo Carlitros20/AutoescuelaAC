@@ -2,8 +2,14 @@ use std::collections::HashSet;
 use std::time::{Duration, SystemTime};
 
 use crate::dni::Dni;
-use crate::error_margen::ErrorMargen;
 use crate::estado_clase::EstadoClase;
+
+#[derive(Debug, PartialEq)]
+pub enum ErrorMargen {
+    ClaseInexistente,
+    SinAviso,
+    AvisoTardio,
+}
 
 pub struct Clase {
     dni_alumno: Dni,

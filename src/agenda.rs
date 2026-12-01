@@ -1,8 +1,7 @@
 use crate::alumnos_registrados::AlumnosRegistrados;
-use crate::clase::Clase;
+use crate::clase::{Clase, ErrorMargen};
 use crate::codigo_postal::CodigoPostal;
 use crate::dni::Dni;
-use crate::error_margen::ErrorMargen;
 use crate::ubicacion_coche::UbicacionCoche;
 use std::collections::{BTreeMap, HashSet};
 use std::time::{Duration, SystemTime};
