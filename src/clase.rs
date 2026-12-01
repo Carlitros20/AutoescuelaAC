@@ -3,22 +3,25 @@ use std::time::{Duration, SystemTime};
 
 use crate::dni::Dni;
 use crate::error_margen::ErrorMargen;
+use crate::estado_clase::EstadoClase;
 
 pub struct Clase {
     dni_alumno: Dni,
-    aviso_cancelacion: Option<SystemTime>,
+    estado: EstadoClase,
 }
 
 impl Clase {
     pub(crate) fn new(dni_alumno: Dni) -> Self {
         Clase {
             dni_alumno,
-            aviso_cancelacion: None,
+            estado: EstadoClase::Activa,
         }
     }
 
     pub(crate) fn registrar_aviso(&mut self, instante: SystemTime) {
-        self.aviso_cancelacion = Some(instante);
+        self.estado = EstadoClase::Cancelada {
+            instante_aviso: instante,
+        };
     }
 
     pub(crate) fn quitar_su_alumno_de(&self, alumnos: &mut HashSet<Dni>) {
@@ -26,8 +29,10 @@ impl Clase {
     }
 
     pub(crate) fn margen(&self, inicio: SystemTime) -> Result<Duration, ErrorMargen> {
-        let aviso = self.aviso_cancelacion.ok_or(ErrorMargen::SinAviso)?;
-        match inicio.duration_since(aviso) {
+        let EstadoClase::Cancelada { instante_aviso } = self.estado else {
+            return Err(ErrorMargen::SinAviso);
+        };
+        match inicio.duration_since(instante_aviso) {
             Ok(margen) if !margen.is_zero() => Ok(margen),
             _ => Err(ErrorMargen::AvisoTardio),
         }
