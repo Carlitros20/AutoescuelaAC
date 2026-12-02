@@ -6,7 +6,6 @@ use crate::estado_clase::EstadoClase;
 
 #[derive(Debug, PartialEq)]
 pub enum ErrorMargen {
-    ClaseInexistente,
     SinAviso,
     AvisoTardio,
 }

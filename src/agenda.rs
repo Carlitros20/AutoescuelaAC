@@ -15,7 +15,25 @@ pub enum ErrorAgregarClase {
 }
 
 #[derive(Debug, PartialEq)]
+pub enum ErrorAviso {
+    ClaseInexistente,
+}
+
+#[derive(Debug, PartialEq)]
+pub enum ErrorConsultaMargen {
+    ClaseInexistente,
+    Margen(ErrorMargen),
+}
+
+impl From<ErrorMargen> for ErrorConsultaMargen {
+    fn from(error: ErrorMargen) -> Self {
+        ErrorConsultaMargen::Margen(error)
+    }
+}
+
+#[derive(Debug, PartialEq)]
 pub enum ErrorBusquedaSustituto {
+    ClaseInexistente,
     Margen(ErrorMargen),
     SinUbicacionCoche,
 }
@@ -65,20 +83,21 @@ impl Agenda {
         &mut self,
         inicio: SystemTime,
         aviso: SystemTime,
-    ) -> Result<(), ErrorMargen> {
+    ) -> Result<(), ErrorAviso> {
         let clase = self
             .clases
             .get_mut(&inicio)
-            .ok_or(ErrorMargen::ClaseInexistente)?;
+            .ok_or(ErrorAviso::ClaseInexistente)?;
         clase.registrar_aviso(aviso);
         Ok(())
     }
 
-    pub fn margen(&self, inicio: SystemTime) -> Result<Duration, ErrorMargen> {
-        self.clases
+    pub fn margen(&self, inicio: SystemTime) -> Result<Duration, ErrorConsultaMargen> {
+        let clase = self
+            .clases
             .get(&inicio)
-            .ok_or(ErrorMargen::ClaseInexistente)?
-            .margen(inicio)
+            .ok_or(ErrorConsultaMargen::ClaseInexistente)?;
+        Ok(clase.margen(inicio)?)
     }
 
     pub fn registrar_ubicacion_coche(&mut self, codigo_postal: CodigoPostal, instante: SystemTime) {
@@ -92,7 +111,7 @@ impl Agenda {
         let clase = self
             .clases
             .get(&inicio)
-            .ok_or(ErrorMargen::ClaseInexistente)?;
+            .ok_or(ErrorBusquedaSustituto::ClaseInexistente)?;
         let margen = clase.margen(inicio)?;
         let coche = self
             .ubicacion_coche
@@ -147,7 +166,7 @@ mod tests {
         agenda
     }
 
-    fn margen_con_aviso_a_las(aviso: SystemTime) -> Result<Duration, ErrorMargen> {
+    fn margen_con_aviso_a_las(aviso: SystemTime) -> Result<Duration, ErrorConsultaMargen> {
         let mut agenda = agenda_con_clase_a_las_17();
         agenda.registrar_aviso(hora(17, 0), aviso).unwrap();
         agenda.margen(hora(17, 0))
@@ -168,7 +187,7 @@ mod tests {
 
         assert_eq!(
             agenda.margen(hora(17, 0)),
-            Err(ErrorMargen::SinAviso),
+            Err(ErrorConsultaMargen::Margen(ErrorMargen::SinAviso)),
             "una clase sin aviso de cancelación no debería tener margen"
         );
     }
@@ -177,7 +196,7 @@ mod tests {
     fn aviso_a_la_hora_de_inicio_no_deja_margen() {
         assert_eq!(
             margen_con_aviso_a_las(hora(17, 0)),
-            Err(ErrorMargen::AvisoTardio),
+            Err(ErrorConsultaMargen::Margen(ErrorMargen::AvisoTardio)),
             "un aviso a la misma hora en que empieza la clase no debería dejar margen"
         );
     }
@@ -186,7 +205,7 @@ mod tests {
     fn aviso_posterior_al_inicio_no_deja_margen() {
         assert_eq!(
             margen_con_aviso_a_las(hora(17, 5)),
-            Err(ErrorMargen::AvisoTardio),
+            Err(ErrorConsultaMargen::Margen(ErrorMargen::AvisoTardio)),
             "un aviso posterior al inicio de la clase no debería dejar margen"
         );
     }
@@ -197,7 +216,7 @@ mod tests {
 
         assert_eq!(
             agenda.margen(hora(18, 0)),
-            Err(ErrorMargen::ClaseInexistente),
+            Err(ErrorConsultaMargen::ClaseInexistente),
             "una hora sin clase en la agenda no debería tener margen"
         );
     }
@@ -208,7 +227,7 @@ mod tests {
 
         assert_eq!(
             agenda.registrar_aviso(hora(18, 0), hora(16, 10)),
-            Err(ErrorMargen::ClaseInexistente),
+            Err(ErrorAviso::ClaseInexistente),
             "no debería poder registrarse un aviso a una hora sin clase"
         );
     }
@@ -230,7 +249,7 @@ mod tests {
         }
         assert_eq!(
             agenda.margen(hora(17, 30)),
-            Err(ErrorMargen::ClaseInexistente),
+            Err(ErrorConsultaMargen::ClaseInexistente),
             "la clase solapada no debería quedarse en la agenda"
         );
     }
@@ -262,7 +281,7 @@ mod tests {
         );
         assert_eq!(
             agenda.margen(hora(17, 0)),
-            Err(ErrorMargen::ClaseInexistente),
+            Err(ErrorConsultaMargen::ClaseInexistente),
             "la clase del alumno no registrado no debería quedarse en la agenda"
         );
     }
@@ -312,6 +331,18 @@ mod tests {
             agenda.alumnos_alcanzables(hora(17, 0)),
             Err(ErrorBusquedaSustituto::Margen(ErrorMargen::SinAviso)),
             "la clase de las 17:00 no se ha cancelado"
+        );
+    }
+
+    #[test]
+    fn a_una_hora_sin_clase_no_se_busca_sustituto() {
+        let mut agenda = agenda_con_clase_a_las_17();
+        agenda.registrar_ubicacion_coche(codigo_postal("18007"), hora(16, 10));
+
+        assert_eq!(
+            agenda.alumnos_alcanzables(hora(18, 0)),
+            Err(ErrorBusquedaSustituto::ClaseInexistente),
+            "a las 18:00 no hay ninguna clase cancelada que sustituir"
         );
     }
 
