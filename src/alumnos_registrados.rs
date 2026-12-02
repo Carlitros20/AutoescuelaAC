@@ -30,13 +30,9 @@ impl AlumnosRegistrados {
             if registrados.esta_registrado(&dni) {
                 return Err(ErrorCargaAlumnos::DniRepetido);
             }
-            registrados.registrar(dni, alumno);
+            registrados.alumnos.insert(dni, alumno);
         }
         Ok(registrados)
-    }
-
-    pub(crate) fn registrar(&mut self, dni: Dni, alumno: Alumno) {
-        self.alumnos.insert(dni, alumno);
     }
 
     pub(crate) fn esta_registrado(&self, dni: &Dni) -> bool {
@@ -84,18 +80,8 @@ mod tests {
     }
 
     fn alumnos_en_18007_18008_y_18009() -> AlumnosRegistrados {
-        let mut alumnos = AlumnosRegistrados::new();
-        for (privatizado, codigo) in [
-            ("11******A", "18007"),
-            ("22******A", "18008"),
-            ("33******A", "18009"),
-        ] {
-            alumnos.registrar(
-                dni(privatizado),
-                Alumno::new("Alumno".to_string(), codigo_postal(codigo)),
-            );
-        }
-        alumnos
+        cargar("Lu*** Sá***,11******A,18007\nMa*** To***,22******A,18008\nEl*** Ru***,33******A,18009\n")
+            .unwrap()
     }
 
     fn alcanzables_con_coche_en_18007_y_margen(minutos: u64) -> HashSet<Dni> {

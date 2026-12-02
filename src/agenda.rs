@@ -107,7 +107,6 @@ impl Agenda {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alumno::Alumno;
     use crate::codigo_postal::CodigoPostal;
     use crate::dni::Dni;
     use std::time::UNIX_EPOCH;
@@ -132,17 +131,13 @@ mod tests {
     }
 
     fn agenda_con_alumnos_en_18001_18007_y_18008() -> Agenda {
-        let mut alumnos = AlumnosRegistrados::new();
-        for (dni, codigo) in [
-            (dni("12******Z"), "18001"),
-            (dni("11******A"), "18007"),
-            (dni("22******A"), "18008"),
-        ] {
-            alumnos.registrar(
-                dni,
-                Alumno::new("Alumno".to_string(), codigo_postal(codigo)),
-            );
-        }
+        let alumnos = AlumnosRegistrados::desde_csv(
+            "nombre,dni,codigo_postal\n\
+             Lu*** Sá***,12******Z,18001\n\
+             Ma*** To***,11******A,18007\n\
+             El*** Ru***,22******A,18008\n",
+        )
+        .unwrap();
         Agenda::new(alumnos)
     }
 
