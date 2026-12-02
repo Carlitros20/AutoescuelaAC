@@ -13,8 +13,6 @@ impl Alumno {
     }
 
     pub(crate) fn es_alcanzable_desde(&self, coche: &UbicacionCoche, margen: Duration) -> bool {
-        coche
-            .tiempo_hasta(&self.direccion)
-            .is_some_and(|tiempo| tiempo <= margen)
+        coche.llega_a_tiempo(&self.direccion, margen)
     }
 }

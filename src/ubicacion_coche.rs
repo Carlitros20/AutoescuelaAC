@@ -11,7 +11,9 @@ impl UbicacionCoche {
         UbicacionCoche { ubi, instante }
     }
 
-    pub(crate) fn tiempo_hasta(&self, destino: &CodigoPostal) -> Option<Duration> {
-        self.ubi.tiempo_hasta(destino)
+    pub(crate) fn llega_a_tiempo(&self, destino: &CodigoPostal, margen: Duration) -> bool {
+        self.ubi
+            .tiempo_hasta(destino)
+            .is_some_and(|tiempo| tiempo <= margen)
     }
 }
