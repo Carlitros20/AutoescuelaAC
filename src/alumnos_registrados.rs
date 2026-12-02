@@ -79,15 +79,19 @@ mod tests {
         CodigoPostal::new(codigo.to_string()).unwrap()
     }
 
+    fn dni(privatizado: &str) -> Dni {
+        Dni::privatizado(privatizado).unwrap()
+    }
+
     fn alumnos_en_18007_18008_y_18009() -> AlumnosRegistrados {
         let mut alumnos = AlumnosRegistrados::new();
-        for (numero, codigo) in [
-            (11111111, "18007"),
-            (22222222, "18008"),
-            (33333333, "18009"),
+        for (privatizado, codigo) in [
+            ("11******A", "18007"),
+            ("22******A", "18008"),
+            ("33******A", "18009"),
         ] {
             alumnos.registrar(
-                Dni::new(numero, 'A'),
+                dni(privatizado),
                 Alumno::new("Alumno".to_string(), codigo_postal(codigo)),
             );
         }
@@ -105,7 +109,7 @@ mod tests {
         for minutos in [50, 10] {
             assert_eq!(
                 alcanzables_con_coche_en_18007_y_margen(minutos),
-                HashSet::from([Dni::new(11111111, 'A'), Dni::new(22222222, 'A')]),
+                HashSet::from([dni("11******A"), dni("22******A")]),
                 "con {minutos} minutos se llega a 18007 y a su contiguo 18008, pero no a 18009"
             );
         }
@@ -115,7 +119,7 @@ mod tests {
     fn con_menos_de_10_minutos_solo_se_llega_al_codigo_del_coche() {
         assert_eq!(
             alcanzables_con_coche_en_18007_y_margen(9),
-            HashSet::from([Dni::new(11111111, 'A')]),
+            HashSet::from([dni("11******A")]),
             "con 9 minutos no da tiempo a ir a un código postal contiguo"
         );
     }
@@ -132,11 +136,11 @@ mod tests {
             .expect("un CSV bien escrito debería cargarse");
 
         assert!(
-            alumnos.esta_registrado(&Dni::new(63, 'E')),
+            alumnos.esta_registrado(&dni("63******E")),
             "63******E está en el CSV, así que debería estar registrado"
         );
         assert!(
-            !alumnos.esta_registrado(&Dni::new(63, 'H')),
+            !alumnos.esta_registrado(&dni("63******H")),
             "63******H no está en el CSV, así que no debería estar registrado"
         );
     }
@@ -147,7 +151,7 @@ mod tests {
             .expect("datos/alumnos.csv debería cargarse");
 
         assert!(
-            alumnos.esta_registrado(&Dni::new(52, 'H')),
+            alumnos.esta_registrado(&dni("52******H")),
             "52******H está en datos/alumnos.csv"
         );
     }

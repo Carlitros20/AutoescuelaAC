@@ -120,19 +120,23 @@ mod tests {
         agenda: &mut Agenda,
         inicio: SystemTime,
     ) -> Result<(), ErrorAgregarClase> {
-        agenda.agregar_clase(inicio, Dni::new(12345678, 'Z'))
+        agenda.agregar_clase(inicio, dni("12******Z"))
     }
 
     fn codigo_postal(codigo: &str) -> CodigoPostal {
         CodigoPostal::new(codigo.to_string()).unwrap()
     }
 
+    fn dni(privatizado: &str) -> Dni {
+        Dni::privatizado(privatizado).unwrap()
+    }
+
     fn agenda_con_alumnos_en_18001_18007_y_18008() -> Agenda {
         let mut alumnos = AlumnosRegistrados::new();
         for (dni, codigo) in [
-            (Dni::new(12345678, 'Z'), "18001"),
-            (Dni::new(11111111, 'A'), "18007"),
-            (Dni::new(22222222, 'A'), "18008"),
+            (dni("12******Z"), "18001"),
+            (dni("11******A"), "18007"),
+            (dni("22******A"), "18008"),
         ] {
             alumnos.registrar(
                 dni,
@@ -257,9 +261,9 @@ mod tests {
         let mut agenda = agenda_con_alumnos_en_18001_18007_y_18008();
 
         assert_eq!(
-            agenda.agregar_clase(hora(17, 0), Dni::new(99999999, 'R')),
+            agenda.agregar_clase(hora(17, 0), dni("99******R")),
             Err(ErrorAgregarClase::AlumnoNoRegistrado),
-            "el alumno 99999999R no está registrado en la autoescuela"
+            "el alumno 99******R no está registrado en la autoescuela"
         );
         assert_eq!(
             agenda.margen(hora(17, 0)),
@@ -281,15 +285,12 @@ mod tests {
     fn se_sabe_a_que_alumnos_se_llega_con_el_margen_de_la_clase() {
         assert_eq!(
             alcanzables_con_aviso_a_las_y_coche_en_18007(hora(16, 10)),
-            Ok(HashSet::from([
-                Dni::new(11111111, 'A'),
-                Dni::new(22222222, 'A')
-            ])),
+            Ok(HashSet::from([dni("11******A"), dni("22******A")])),
             "con 50 minutos se llega a 18007 y a su contiguo 18008, pero no a 18001"
         );
         assert_eq!(
             alcanzables_con_aviso_a_las_y_coche_en_18007(hora(16, 55)),
-            Ok(HashSet::from([Dni::new(11111111, 'A')])),
+            Ok(HashSet::from([dni("11******A")])),
             "con 5 minutos solo se llega a 18007"
         );
     }
