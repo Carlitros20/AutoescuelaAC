@@ -1,5 +1,5 @@
 use crate::alumnos_registrados::AlumnosRegistrados;
-use crate::clase::{Clase, ErrorMargen};
+use crate::clase::{Clase, ErrorCancelacion, ErrorMargen};
 use crate::codigo_postal::CodigoPostal;
 use crate::dni::Dni;
 use crate::ubicacion_coche::UbicacionCoche;
@@ -17,6 +17,15 @@ pub enum ErrorAgregarClase {
 #[derive(Debug, PartialEq)]
 pub enum ErrorAviso {
     ClaseInexistente,
+    YaCancelada,
+}
+
+impl From<ErrorCancelacion> for ErrorAviso {
+    fn from(error: ErrorCancelacion) -> Self {
+        match error {
+            ErrorCancelacion::YaCancelada => ErrorAviso::YaCancelada,
+        }
+    }
 }
 
 #[derive(Debug, PartialEq)]
@@ -88,8 +97,7 @@ impl Agenda {
             .clases
             .get_mut(&inicio)
             .ok_or(ErrorAviso::ClaseInexistente)?;
-        clase.registrar_aviso(aviso);
-        Ok(())
+        Ok(clase.registrar_aviso(aviso)?)
     }
 
     pub fn margen(&self, inicio: SystemTime) -> Result<Duration, ErrorConsultaMargen> {
@@ -207,6 +215,23 @@ mod tests {
             margen_con_aviso_a_las(hora(17, 5)),
             Err(ErrorConsultaMargen::Margen(ErrorMargen::AvisoTardio)),
             "un aviso posterior al inicio de la clase no debería dejar margen"
+        );
+    }
+
+    #[test]
+    fn una_clase_ya_cancelada_no_se_vuelve_a_cancelar() {
+        let mut agenda = agenda_con_clase_a_las_17();
+        agenda.registrar_aviso(hora(17, 0), hora(16, 10)).unwrap();
+
+        assert_eq!(
+            agenda.registrar_aviso(hora(17, 0), hora(16, 40)),
+            Err(ErrorAviso::YaCancelada),
+            "la clase de las 17:00 ya se canceló con el aviso de las 16:10"
+        );
+        assert_eq!(
+            agenda.margen(hora(17, 0)),
+            Ok(Duration::from_secs(50 * 60)),
+            "el margen se sigue contando desde el primer aviso, a las 16:10"
         );
     }
 

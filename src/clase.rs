@@ -10,6 +10,11 @@ pub enum ErrorMargen {
     AvisoTardio,
 }
 
+#[derive(Debug, PartialEq)]
+pub enum ErrorCancelacion {
+    YaCancelada,
+}
+
 pub struct Clase {
     dni_alumno: Dni,
     estado: EstadoClase,
@@ -23,10 +28,14 @@ impl Clase {
         }
     }
 
-    pub(crate) fn registrar_aviso(&mut self, instante: SystemTime) {
+    pub(crate) fn registrar_aviso(&mut self, instante: SystemTime) -> Result<(), ErrorCancelacion> {
+        if let EstadoClase::Cancelada { .. } = self.estado {
+            return Err(ErrorCancelacion::YaCancelada);
+        }
         self.estado = EstadoClase::Cancelada {
             instante_aviso: instante,
         };
+        Ok(())
     }
 
     pub(crate) fn quitar_su_alumno_de(&self, alumnos: &mut HashSet<Dni>) {
