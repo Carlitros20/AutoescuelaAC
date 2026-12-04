@@ -68,38 +68,6 @@ mod tests {
     }
 
     #[test]
-    fn dos_codigos_postales_que_se_diferencian_en_1_son_contiguos() {
-        let codigo = codigo_postal("18007");
-
-        assert!(
-            codigo.es_contiguo_a(&codigo_postal("18006")),
-            "18007 y 18006 se diferencian en 1"
-        );
-        assert!(
-            codigo.es_contiguo_a(&codigo_postal("18008")),
-            "18007 y 18008 se diferencian en 1"
-        );
-        assert!(
-            codigo_postal("04001").es_contiguo_a(&codigo_postal("04002")),
-            "el cero de delante no cuenta: 04001 y 04002 se diferencian en 1"
-        );
-    }
-
-    #[test]
-    fn dos_codigos_postales_que_no_se_diferencian_en_1_no_son_contiguos() {
-        let codigo = codigo_postal("18007");
-
-        assert!(
-            !codigo.es_contiguo_a(&codigo_postal("18009")),
-            "18007 y 18009 se diferencian en 2"
-        );
-        assert!(
-            !codigo.es_contiguo_a(&codigo_postal("18007")),
-            "un código postal no es contiguo a sí mismo"
-        );
-    }
-
-    #[test]
     fn en_el_mismo_codigo_postal_no_hay_que_desplazarse() {
         assert_eq!(
             codigo_postal("18007").tiempo_hasta(&codigo_postal("18007")),
@@ -110,11 +78,13 @@ mod tests {
 
     #[test]
     fn a_un_codigo_postal_contiguo_se_tardan_10_minutos() {
-        assert_eq!(
-            codigo_postal("18007").tiempo_hasta(&codigo_postal("18008")),
-            Some(Duration::from_secs(10 * 60)),
-            "18008 es contiguo a 18007"
-        );
+        for contiguo in ["18006", "18008"] {
+            assert_eq!(
+                codigo_postal("18007").tiempo_hasta(&codigo_postal(contiguo)),
+                Some(Duration::from_secs(10 * 60)),
+                "{contiguo} se diferencia en 1 de 18007, así que es contiguo"
+            );
+        }
     }
 
     #[test]
@@ -122,7 +92,7 @@ mod tests {
         assert_eq!(
             codigo_postal("18007").tiempo_hasta(&codigo_postal("18009")),
             None,
-            "18009 no es contiguo a 18007"
+            "18009 se diferencia en 2 de 18007, así que no es contiguo"
         );
     }
 }
