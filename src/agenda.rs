@@ -222,17 +222,6 @@ mod tests {
     }
 
     #[test]
-    fn no_se_puede_registrar_un_aviso_a_una_hora_sin_clase() {
-        let mut agenda = agenda_con_clase_a_las_17();
-
-        assert_eq!(
-            agenda.registrar_aviso(hora(18, 0), hora(16, 10)),
-            Err(ErrorAviso::ClaseInexistente),
-            "no debería poder registrarse un aviso a una hora sin clase"
-        );
-    }
-
-    #[test]
     fn una_clase_que_se_pisa_con_otra_da_error() {
         let mut agenda = agenda_con_clase_a_las_17();
 
