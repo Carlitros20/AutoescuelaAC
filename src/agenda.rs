@@ -27,13 +27,15 @@ impl From<ErrorMargen> for ErrorBusquedaSustituto {
 }
 
 pub struct Agenda {
+    dia: SystemTime,
     clases: BTreeMap<SystemTime, Clase>,
     alumnos: AlumnosRegistrados,
 }
 
 impl Agenda {
-    pub fn new(alumnos: AlumnosRegistrados) -> Self {
+    pub fn new(dia: SystemTime, alumnos: AlumnosRegistrados) -> Self {
         Agenda {
+            dia,
             clases: BTreeMap::new(),
             alumnos,
         }
@@ -41,9 +43,10 @@ impl Agenda {
 
     pub fn agregar_clase(
         &mut self,
-        inicio: SystemTime,
+        hora_inicio: Duration,
         dni_alumno: Dni,
     ) -> Result<(), ErrorAgregarClase> {
+        let inicio = self.instante(hora_inicio);
         if !self.alumnos.esta_registrado(&dni_alumno) {
             return Err(ErrorAgregarClase::AlumnoNoRegistrado);
         }
@@ -61,10 +64,12 @@ impl Agenda {
 
     pub fn cancelar_y_buscar_sustituto(
         &mut self,
-        inicio: SystemTime,
-        aviso: SystemTime,
+        hora_inicio: Duration,
+        hora_aviso: Duration,
         codigo_postal_coche: CodigoPostal,
     ) -> Result<HashSet<Dni>, ErrorBusquedaSustituto> {
+        let inicio = self.instante(hora_inicio);
+        let aviso = self.instante(hora_aviso);
         let clase = self
             .clases
             .get_mut(&inicio)
@@ -76,24 +81,27 @@ impl Agenda {
         clase.quitar_su_alumno_de(&mut alcanzables);
         Ok(alcanzables)
     }
+
+    fn instante(&self, hora: Duration) -> SystemTime {
+        self.dia + hora
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::codigo_postal::CodigoPostal;
+    use crate::codigo_postal::{CodigoPostal, TIEMPO_A_UN_CONTIGUO};
     use crate::dni::Dni;
     use std::time::UNIX_EPOCH;
 
-    fn hora(horas: u64, minutos: u64) -> SystemTime {
-        UNIX_EPOCH + Duration::from_secs(horas * 3600 + minutos * 60)
-    }
+    const INICIO_CLASE: Duration = Duration::from_secs(17 * 60 * 60);
+    const UN_MINUTO: Duration = Duration::from_secs(60);
 
     fn agregar_clase_a_las(
         agenda: &mut Agenda,
-        inicio: SystemTime,
+        hora_inicio: Duration,
     ) -> Result<(), ErrorAgregarClase> {
-        agenda.agregar_clase(inicio, dni("12******Z"))
+        agenda.agregar_clase(hora_inicio, dni("12******Z"))
     }
 
     fn codigo_postal(codigo: &str) -> CodigoPostal {
@@ -112,30 +120,30 @@ mod tests {
              El*** Ru***,22******A,18008\n",
         )
         .unwrap();
-        Agenda::new(alumnos)
+        Agenda::new(UNIX_EPOCH, alumnos)
     }
 
-    fn agenda_con_clase_a_las_17() -> Agenda {
+    fn agenda_con_una_clase() -> Agenda {
         let mut agenda = agenda_con_alumnos_en_18001_18007_y_18008();
-        agregar_clase_a_las(&mut agenda, hora(17, 0)).unwrap();
+        agregar_clase_a_las(&mut agenda, INICIO_CLASE).unwrap();
         agenda
     }
 
     fn sustitutos_con_aviso_a_las_y_coche_en_18007(
-        aviso: SystemTime,
+        hora_aviso: Duration,
     ) -> Result<HashSet<Dni>, ErrorBusquedaSustituto> {
-        let mut agenda = agenda_con_clase_a_las_17();
-        agenda.cancelar_y_buscar_sustituto(hora(17, 0), aviso, codigo_postal("18007"))
+        let mut agenda = agenda_con_una_clase();
+        agenda.cancelar_y_buscar_sustituto(INICIO_CLASE, hora_aviso, codigo_postal("18007"))
     }
 
     #[test]
     fn un_aviso_a_la_hora_de_inicio_o_despues_no_deja_margen() {
-        for (aviso, motivo) in [
-            (hora(17, 0), "a la misma hora en que empieza la clase"),
-            (hora(17, 5), "después de que empiece la clase"),
+        for (hora_aviso, motivo) in [
+            (INICIO_CLASE, "a la misma hora en que empieza la clase"),
+            (INICIO_CLASE + UN_MINUTO, "después de que empiece la clase"),
         ] {
             assert_eq!(
-                sustitutos_con_aviso_a_las_y_coche_en_18007(aviso),
+                sustitutos_con_aviso_a_las_y_coche_en_18007(hora_aviso),
                 Err(ErrorBusquedaSustituto::Margen(ErrorMargen::AvisoTardio)),
                 "un aviso {motivo} no debería dejar margen"
             );
@@ -144,21 +152,32 @@ mod tests {
 
     #[test]
     fn una_clase_que_se_pisa_con_otra_da_error() {
-        let mut agenda = agenda_con_clase_a_las_17();
+        let mut agenda = agenda_con_una_clase();
+        let antes_de_que_acabe = INICIO_CLASE + DURACION_CLASE - UN_MINUTO;
 
-        for (inicio, motivo) in [
-            (hora(17, 30), "empieza antes de que acabe la de las 17:00"),
-            (hora(16, 30), "acaba después de que empiece la de las 17:00"),
-            (hora(17, 0), "empieza a la misma hora que la de las 17:00"),
+        for (hora_inicio, motivo) in [
+            (
+                antes_de_que_acabe,
+                "empieza un minuto antes de que acabe la otra",
+            ),
+            (
+                INICIO_CLASE - DURACION_CLASE + UN_MINUTO,
+                "acaba un minuto después de que empiece la otra",
+            ),
+            (INICIO_CLASE, "empieza a la misma hora que la otra"),
         ] {
             assert_eq!(
-                agregar_clase_a_las(&mut agenda, inicio),
+                agregar_clase_a_las(&mut agenda, hora_inicio),
                 Err(ErrorAgregarClase::Solapada),
                 "la clase {motivo}"
             );
         }
         assert_eq!(
-            agenda.cancelar_y_buscar_sustituto(hora(17, 30), hora(17, 0), codigo_postal("18007")),
+            agenda.cancelar_y_buscar_sustituto(
+                antes_de_que_acabe,
+                INICIO_CLASE,
+                codigo_postal("18007")
+            ),
             Err(ErrorBusquedaSustituto::ClaseInexistente),
             "la clase solapada no debería quedarse en la agenda"
         );
@@ -166,17 +185,17 @@ mod tests {
 
     #[test]
     fn una_clase_que_empieza_o_acaba_justo_cuando_otra_se_puede_agregar() {
-        let mut agenda = agenda_con_clase_a_las_17();
+        let mut agenda = agenda_con_una_clase();
 
         assert_eq!(
-            agregar_clase_a_las(&mut agenda, hora(17, 45)),
+            agregar_clase_a_las(&mut agenda, INICIO_CLASE + DURACION_CLASE),
             Ok(()),
-            "la clase de las 17:00 dura 45 minutos y acaba a las 17:45"
+            "la clase empieza justo cuando acaba la otra"
         );
         assert_eq!(
-            agregar_clase_a_las(&mut agenda, hora(16, 15)),
+            agregar_clase_a_las(&mut agenda, INICIO_CLASE - DURACION_CLASE),
             Ok(()),
-            "una clase a las 16:15 acaba justo a las 17:00"
+            "la clase acaba justo cuando empieza la otra"
         );
     }
 
@@ -185,12 +204,16 @@ mod tests {
         let mut agenda = agenda_con_alumnos_en_18001_18007_y_18008();
 
         assert_eq!(
-            agenda.agregar_clase(hora(17, 0), dni("99******R")),
+            agenda.agregar_clase(INICIO_CLASE, dni("99******R")),
             Err(ErrorAgregarClase::AlumnoNoRegistrado),
             "el alumno 99******R no está registrado en la autoescuela"
         );
         assert_eq!(
-            agenda.cancelar_y_buscar_sustituto(hora(17, 0), hora(16, 10), codigo_postal("18007")),
+            agenda.cancelar_y_buscar_sustituto(
+                INICIO_CLASE,
+                INICIO_CLASE - TIEMPO_A_UN_CONTIGUO,
+                codigo_postal("18007")
+            ),
             Err(ErrorBusquedaSustituto::ClaseInexistente),
             "la clase del alumno no registrado no debería quedarse en la agenda"
         );
@@ -198,37 +221,47 @@ mod tests {
 
     #[test]
     fn se_sabe_a_que_alumnos_se_llega_con_el_margen_de_la_clase() {
+        let aviso_justo_a_tiempo = INICIO_CLASE - TIEMPO_A_UN_CONTIGUO;
+
         assert_eq!(
-            sustitutos_con_aviso_a_las_y_coche_en_18007(hora(16, 50)),
+            sustitutos_con_aviso_a_las_y_coche_en_18007(aviso_justo_a_tiempo),
             Ok(HashSet::from([dni("11******A"), dni("22******A")])),
-            "con 10 minutos se llega a 18007 y a su contiguo 18008, pero no a 18001"
+            "con el margen justo para ir a un contiguo se llega a 18007 y a 18008, pero no a 18001"
         );
         assert_eq!(
-            sustitutos_con_aviso_a_las_y_coche_en_18007(hora(16, 51)),
+            sustitutos_con_aviso_a_las_y_coche_en_18007(aviso_justo_a_tiempo + UN_MINUTO),
             Ok(HashSet::from([dni("11******A")])),
-            "con 9 minutos no da tiempo a ir al contiguo 18008, solo se llega a 18007"
+            "con un minuto menos no da tiempo a ir al contiguo 18008, solo se llega a 18007"
         );
     }
 
     #[test]
     fn el_alumno_que_cancela_no_sale_entre_los_sustitutos() {
-        let mut agenda = agenda_con_clase_a_las_17();
+        let mut agenda = agenda_con_una_clase();
 
         assert_eq!(
-            agenda.cancelar_y_buscar_sustituto(hora(17, 0), hora(16, 10), codigo_postal("18001")),
+            agenda.cancelar_y_buscar_sustituto(
+                INICIO_CLASE,
+                INICIO_CLASE - TIEMPO_A_UN_CONTIGUO,
+                codigo_postal("18001")
+            ),
             Ok(HashSet::new()),
-            "el alumno de la clase de las 17:00 está en 18001 como el coche, pero es el que la cancela"
+            "el alumno de la clase está en 18001 como el coche, pero es el que la cancela"
         );
     }
 
     #[test]
     fn a_una_hora_sin_clase_no_se_busca_sustituto() {
-        let mut agenda = agenda_con_clase_a_las_17();
+        let mut agenda = agenda_con_una_clase();
 
         assert_eq!(
-            agenda.cancelar_y_buscar_sustituto(hora(18, 0), hora(16, 10), codigo_postal("18007")),
+            agenda.cancelar_y_buscar_sustituto(
+                INICIO_CLASE + DURACION_CLASE,
+                INICIO_CLASE,
+                codigo_postal("18007")
+            ),
             Err(ErrorBusquedaSustituto::ClaseInexistente),
-            "a las 18:00 no hay ninguna clase cancelada que sustituir"
+            "cuando acaba la clase no empieza ninguna otra que sustituir"
         );
     }
 }

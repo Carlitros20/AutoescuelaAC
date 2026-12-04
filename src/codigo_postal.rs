@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-const TIEMPO_A_UN_CONTIGUO: Duration = Duration::from_secs(10 * 60);
+pub(crate) const TIEMPO_A_UN_CONTIGUO: Duration = Duration::from_secs(10 * 60);
 
 #[derive(Debug, PartialEq)]
 pub enum ErrorCodigoPostal {
