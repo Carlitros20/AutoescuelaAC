@@ -64,46 +64,9 @@ fn leer_fila(fila: &str) -> Result<(Dni, Alumno), ErrorCargaAlumnos> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ubicacion_coche::UbicacionCoche;
-    use std::time::UNIX_EPOCH;
-
-    fn codigo_postal(codigo: &str) -> CodigoPostal {
-        CodigoPostal::new(codigo.to_string()).unwrap()
-    }
 
     fn dni(privatizado: &str) -> Dni {
         Dni::privatizado(privatizado).unwrap()
-    }
-
-    fn alumnos_en_18007_18008_y_18009() -> AlumnosRegistrados {
-        cargar("Lu*** Sá***,11******A,18007\nMa*** To***,22******A,18008\nEl*** Ru***,33******A,18009\n")
-            .unwrap()
-    }
-
-    fn alcanzables_con_coche_en_18007_y_margen(minutos: u64) -> HashSet<Dni> {
-        let coche = UbicacionCoche::new(codigo_postal("18007"), UNIX_EPOCH);
-        alumnos_en_18007_18008_y_18009()
-            .alcanzables_desde(&coche, Duration::from_secs(minutos * 60))
-    }
-
-    #[test]
-    fn con_margen_suficiente_se_llega_al_codigo_del_coche_y_a_los_contiguos() {
-        for minutos in [50, 10] {
-            assert_eq!(
-                alcanzables_con_coche_en_18007_y_margen(minutos),
-                HashSet::from([dni("11******A"), dni("22******A")]),
-                "con {minutos} minutos se llega a 18007 y a su contiguo 18008, pero no a 18009"
-            );
-        }
-    }
-
-    #[test]
-    fn con_menos_de_10_minutos_solo_se_llega_al_codigo_del_coche() {
-        assert_eq!(
-            alcanzables_con_coche_en_18007_y_margen(9),
-            HashSet::from([dni("11******A")]),
-            "con 9 minutos no da tiempo a ir a un código postal contiguo"
-        );
     }
 
     const CABECERA: &str = "nombre,dni,codigo_postal\n";

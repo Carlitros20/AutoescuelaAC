@@ -287,14 +287,14 @@ mod tests {
     #[test]
     fn se_sabe_a_que_alumnos_se_llega_con_el_margen_de_la_clase() {
         assert_eq!(
-            alcanzables_con_aviso_a_las_y_coche_en_18007(hora(16, 10)),
+            alcanzables_con_aviso_a_las_y_coche_en_18007(hora(16, 50)),
             Ok(HashSet::from([dni("11******A"), dni("22******A")])),
-            "con 50 minutos se llega a 18007 y a su contiguo 18008, pero no a 18001"
+            "con 10 minutos se llega a 18007 y a su contiguo 18008, pero no a 18001"
         );
         assert_eq!(
-            alcanzables_con_aviso_a_las_y_coche_en_18007(hora(16, 55)),
+            alcanzables_con_aviso_a_las_y_coche_en_18007(hora(16, 51)),
             Ok(HashSet::from([dni("11******A")])),
-            "con 5 minutos solo se llega a 18007"
+            "con 9 minutos no da tiempo a ir al contiguo 18008, solo se llega a 18007"
         );
     }
 
