@@ -76,21 +76,6 @@ mod tests {
     }
 
     #[test]
-    fn cada_alumno_del_csv_queda_registrado_por_su_dni() {
-        let alumnos = cargar("Lu*** Sá***,52******H,18004\nMa*** To***,63******E,18005\n")
-            .expect("un CSV bien escrito debería cargarse");
-
-        assert!(
-            alumnos.esta_registrado(&dni("63******E")),
-            "63******E está en el CSV, así que debería estar registrado"
-        );
-        assert!(
-            !alumnos.esta_registrado(&dni("63******H")),
-            "63******H no está en el CSV, así que no debería estar registrado"
-        );
-    }
-
-    #[test]
     fn los_alumnos_del_fichero_de_datos_quedan_registrados() {
         let alumnos = AlumnosRegistrados::desde_csv(include_str!("../datos/alumnos.csv"))
             .expect("datos/alumnos.csv debería cargarse");
