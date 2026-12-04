@@ -16,19 +16,13 @@ pub struct AlumnosRegistrados {
 }
 
 impl AlumnosRegistrados {
-    pub fn new() -> Self {
-        AlumnosRegistrados {
-            alumnos: HashMap::new(),
-        }
-    }
-
     pub fn desde_csv(contenido: &str) -> Result<Self, ErrorCargaAlumnos> {
-        let mut registrados = AlumnosRegistrados::new();
+        let mut alumnos = HashMap::new();
         for fila in contenido.lines().skip(1) {
             let (dni, alumno) = leer_fila(fila)?;
-            registrados.alumnos.insert(dni, alumno);
+            alumnos.insert(dni, alumno);
         }
-        Ok(registrados)
+        Ok(AlumnosRegistrados { alumnos })
     }
 
     pub(crate) fn esta_registrado(&self, dni: &Dni) -> bool {
