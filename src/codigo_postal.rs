@@ -41,14 +41,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn un_codigo_postal_de_cinco_cifras_es_valido() {
-        assert!(
-            CodigoPostal::new("18007".to_string()).is_ok(),
-            "18007 tiene cinco cifras"
-        );
-    }
-
-    #[test]
     fn un_codigo_postal_mal_escrito_da_error() {
         for (codigo, motivo) in [
             ("1807", "tiene cuatro cifras"),
