@@ -97,13 +97,6 @@ mod tests {
     const INICIO_CLASE: Duration = Duration::from_secs(17 * 60 * 60);
     const UN_MINUTO: Duration = Duration::from_secs(60);
 
-    fn agregar_clase_a_las(
-        agenda: &mut Agenda,
-        hora_inicio: Duration,
-    ) -> Result<(), ErrorAgregarClase> {
-        agenda.agregar_clase(hora_inicio, dni("12******Z"))
-    }
-
     fn codigo_postal(codigo: &str) -> CodigoPostal {
         CodigoPostal::new(codigo.to_string()).unwrap()
     }
@@ -125,7 +118,9 @@ mod tests {
 
     fn agenda_con_una_clase() -> Agenda {
         let mut agenda = agenda_con_alumnos_en_18001_18007_y_18008();
-        agregar_clase_a_las(&mut agenda, INICIO_CLASE).unwrap();
+        agenda
+            .agregar_clase(INICIO_CLASE, dni("12******Z"))
+            .unwrap();
         agenda
     }
 
@@ -167,7 +162,7 @@ mod tests {
             (INICIO_CLASE, "empieza a la misma hora que la otra"),
         ] {
             assert_eq!(
-                agregar_clase_a_las(&mut agenda, hora_inicio),
+                agenda.agregar_clase(hora_inicio, dni("12******Z")),
                 Err(ErrorAgregarClase::Solapada),
                 "la clase {motivo}"
             );
@@ -188,12 +183,12 @@ mod tests {
         let mut agenda = agenda_con_una_clase();
 
         assert_eq!(
-            agregar_clase_a_las(&mut agenda, INICIO_CLASE + DURACION_CLASE),
+            agenda.agregar_clase(INICIO_CLASE + DURACION_CLASE, dni("12******Z")),
             Ok(()),
             "la clase empieza justo cuando acaba la otra"
         );
         assert_eq!(
-            agregar_clase_a_las(&mut agenda, INICIO_CLASE - DURACION_CLASE),
+            agenda.agregar_clase(INICIO_CLASE - DURACION_CLASE, dni("12******Z")),
             Ok(()),
             "la clase acaba justo cuando empieza la otra"
         );
