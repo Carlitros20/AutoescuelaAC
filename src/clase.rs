@@ -43,3 +43,20 @@ impl Clase {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::UNIX_EPOCH;
+
+    #[test]
+    fn una_clase_que_no_se_ha_cancelado_no_tiene_margen() {
+        let clase = Clase::new(Dni::new(12, 'Z'));
+
+        assert_eq!(
+            clase.margen(UNIX_EPOCH),
+            Err(ErrorMargen::SinAviso),
+            "el margen se cuenta desde el aviso de cancelación, y esta clase no lo tiene"
+        );
+    }
+}
