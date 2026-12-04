@@ -54,37 +54,4 @@ mod tests {
             );
         }
     }
-
-    fn codigo_postal(codigo: &str) -> CodigoPostal {
-        CodigoPostal::new(codigo.to_string()).unwrap()
-    }
-
-    #[test]
-    fn en_el_mismo_codigo_postal_no_hay_que_desplazarse() {
-        assert_eq!(
-            codigo_postal("18007").tiempo_hasta(&codigo_postal("18007")),
-            Some(Duration::ZERO),
-            "el coche y el alumno están en el mismo código postal"
-        );
-    }
-
-    #[test]
-    fn a_un_codigo_postal_contiguo_se_tardan_10_minutos() {
-        for contiguo in ["18006", "18008"] {
-            assert_eq!(
-                codigo_postal("18007").tiempo_hasta(&codigo_postal(contiguo)),
-                Some(Duration::from_secs(10 * 60)),
-                "{contiguo} se diferencia en 1 de 18007, así que es contiguo"
-            );
-        }
-    }
-
-    #[test]
-    fn a_un_codigo_postal_que_no_es_contiguo_no_se_llega() {
-        assert_eq!(
-            codigo_postal("18007").tiempo_hasta(&codigo_postal("18009")),
-            None,
-            "18009 se diferencia en 2 de 18007, así que no es contiguo"
-        );
-    }
 }

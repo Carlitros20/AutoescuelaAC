@@ -105,21 +105,23 @@ mod tests {
         Dni::privatizado(privatizado).unwrap()
     }
 
-    fn agenda_con_alumnos_en_18001_18007_y_18008() -> Agenda {
+    fn agenda_con_alumnos() -> Agenda {
         let alumnos = AlumnosRegistrados::desde_csv(
             "nombre,dni,codigo_postal\n\
-             Lu*** Sá***,12******Z,18001\n\
+             Pa*** Gó***,33******B,18006\n\
              Ma*** To***,11******A,18007\n\
-             El*** Ru***,22******A,18008\n",
+             Ca*** Pé***,44******C,18007\n\
+             El*** Ru***,22******A,18008\n\
+             Lu*** Sá***,12******Z,18009\n",
         )
         .unwrap();
         Agenda::new(UNIX_EPOCH, alumnos)
     }
 
     fn agenda_con_una_clase() -> Agenda {
-        let mut agenda = agenda_con_alumnos_en_18001_18007_y_18008();
+        let mut agenda = agenda_con_alumnos();
         agenda
-            .agregar_clase(INICIO_CLASE, dni("12******Z"))
+            .agregar_clase(INICIO_CLASE, dni("44******C"))
             .unwrap();
         agenda
     }
@@ -196,7 +198,7 @@ mod tests {
 
     #[test]
     fn no_se_puede_agregar_una_clase_de_un_alumno_no_registrado() {
-        let mut agenda = agenda_con_alumnos_en_18001_18007_y_18008();
+        let mut agenda = agenda_con_alumnos();
 
         assert_eq!(
             agenda.agregar_clase(INICIO_CLASE, dni("99******R")),
@@ -220,13 +222,17 @@ mod tests {
 
         assert_eq!(
             sustitutos_con_aviso_a_las_y_coche_en_18007(aviso_justo_a_tiempo),
-            Ok(HashSet::from([dni("11******A"), dni("22******A")])),
-            "con el margen justo para ir a un contiguo se llega a 18007 y a 18008, pero no a 18001"
+            Ok(HashSet::from([
+                dni("33******B"),
+                dni("11******A"),
+                dni("22******A")
+            ])),
+            "con el margen justo para ir a un contiguo se llega a 18007 y a sus contiguos 18006 y 18008, pero no a 18009, y no sale 44******C, que es quien cancela"
         );
         assert_eq!(
             sustitutos_con_aviso_a_las_y_coche_en_18007(aviso_justo_a_tiempo + UN_MINUTO),
             Ok(HashSet::from([dni("11******A")])),
-            "con un minuto menos no da tiempo a ir al contiguo 18008, solo se llega a 18007"
+            "con un minuto menos no da tiempo a ir a ningún contiguo, solo se llega a 18007"
         );
     }
 
@@ -237,11 +243,11 @@ mod tests {
         assert_eq!(
             agenda.cancelar_y_buscar_sustituto(
                 INICIO_CLASE,
-                INICIO_CLASE - TIEMPO_A_UN_CONTIGUO,
-                codigo_postal("18001")
+                INICIO_CLASE - UN_MINUTO,
+                codigo_postal("18007")
             ),
-            Ok(HashSet::new()),
-            "el alumno de la clase está en 18001 como el coche, pero es el que la cancela"
+            Ok(HashSet::from([dni("11******A")])),
+            "44******C está en 18007 como el coche, pero es quien cancela la clase"
         );
     }
 }
