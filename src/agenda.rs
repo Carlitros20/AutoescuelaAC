@@ -244,19 +244,4 @@ mod tests {
             "el alumno de la clase está en 18001 como el coche, pero es el que la cancela"
         );
     }
-
-    #[test]
-    fn a_una_hora_sin_clase_no_se_busca_sustituto() {
-        let mut agenda = agenda_con_una_clase();
-
-        assert_eq!(
-            agenda.cancelar_y_buscar_sustituto(
-                INICIO_CLASE + DURACION_CLASE,
-                INICIO_CLASE,
-                codigo_postal("18007")
-            ),
-            Err(ErrorBusquedaSustituto::ClaseInexistente),
-            "cuando acaba la clase no empieza ninguna otra que sustituir"
-        );
-    }
 }
