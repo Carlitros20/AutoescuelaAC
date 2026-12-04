@@ -52,9 +52,6 @@ fn leer_fila(fila: &str) -> Result<(Dni, Alumno), ErrorCargaAlumnos> {
     let [nombre, dni, codigo_postal] = fila.split(',').collect::<Vec<_>>()[..] else {
         return Err(ErrorCargaAlumnos::FilaIncompleta);
     };
-    if nombre.is_empty() {
-        return Err(ErrorCargaAlumnos::FilaIncompleta);
-    }
     let dni = Dni::privatizado(dni).map_err(|_| ErrorCargaAlumnos::DniMalEscrito)?;
     let codigo_postal = CodigoPostal::new(codigo_postal.to_string())
         .map_err(|_| ErrorCargaAlumnos::CodigoPostalMalEscrito)?;
@@ -93,11 +90,6 @@ mod tests {
                 "Lu*** Sá***,52******H",
                 ErrorCargaAlumnos::FilaIncompleta,
                 "le falta el código postal",
-            ),
-            (
-                ",52******H,18004",
-                ErrorCargaAlumnos::FilaIncompleta,
-                "le falta el nombre",
             ),
             (
                 "Lu*** Sá***,52*******,18004",
