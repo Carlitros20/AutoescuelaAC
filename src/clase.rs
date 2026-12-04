@@ -23,7 +23,7 @@ impl Clase {
         }
     }
 
-    pub(crate) fn registrar_aviso(&mut self, instante: SystemTime) {
+    pub(crate) fn cancelar(&mut self, instante: SystemTime) {
         self.estado = EstadoClase::Cancelada {
             instante_aviso: instante,
         };
