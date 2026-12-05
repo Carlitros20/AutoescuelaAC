@@ -1,4 +1,4 @@
-#[derive(Debug, PartialEq)]
+#[derive(Debug)]
 pub enum ErrorDni {
     MalEscrito,
 }
@@ -26,26 +26,5 @@ impl Dni {
         }
         let numero = texto[..2].parse().expect("tiene dos cifras");
         Ok(Dni::new(numero, char::from(caracteres[8])))
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn un_dni_privatizado_mal_escrito_da_error() {
-        for (texto, motivo) in [
-            ("52*****H", "le falta un asterisco"),
-            ("5A******H", "tiene una letra en lugar de una cifra"),
-            ("52******h", "tiene la letra en minúscula"),
-            ("12345678Z", "no está privatizado"),
-        ] {
-            assert_eq!(
-                Dni::privatizado(texto),
-                Err(ErrorDni::MalEscrito),
-                "{texto} {motivo}"
-            );
-        }
     }
 }

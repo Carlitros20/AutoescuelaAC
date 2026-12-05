@@ -63,10 +63,31 @@ mod tests {
     fn una_fila_mal_escrita_da_error() {
         for (fila, motivo) in [
             ("Lu*** Sá***,52******H", "le falta el código postal"),
-            ("Lu*** Sá***,52*******,18004", "el DNI no tiene letra"),
+            ("Lu*** Sá***,52*****H,18004", "al DNI le falta un asterisco"),
+            (
+                "Lu*** Sá***,52******H1,18004",
+                "el DNI tiene diez caracteres",
+            ),
+            (
+                "Lu*** Sá***,5A******H,18004",
+                "el DNI tiene una letra en lugar de una cifra",
+            ),
+            (
+                "Lu*** Sá***,52******h,18004",
+                "el DNI tiene la letra en minúscula",
+            ),
+            ("Lu*** Sá***,12345678Z,18004", "el DNI no está privatizado"),
             (
                 "Lu*** Sá***,52******H,1804",
                 "el código postal tiene cuatro cifras",
+            ),
+            (
+                "Lu*** Sá***,52******H,180041",
+                "el código postal tiene seis cifras",
+            ),
+            (
+                "Lu*** Sá***,52******H,18O04",
+                "el código postal lleva una O en vez de un cero",
             ),
         ] {
             assert_eq!(
