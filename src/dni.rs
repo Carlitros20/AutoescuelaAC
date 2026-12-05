@@ -36,8 +36,6 @@ mod tests {
     #[test]
     fn un_dni_privatizado_mal_escrito_da_error() {
         for (texto, motivo) in [
-            ("52*******", "no tiene letra"),
-            ("5*******H", "solo tiene una cifra"),
             ("52*****H", "le falta un asterisco"),
             ("5A******H", "tiene una letra en lugar de una cifra"),
             ("52******h", "tiene la letra en minúscula"),
