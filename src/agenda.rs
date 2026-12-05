@@ -148,52 +148,39 @@ mod tests {
     }
 
     #[test]
-    fn una_clase_que_se_pisa_con_otra_da_error() {
+    fn solo_se_agregan_las_clases_que_no_se_pisan_con_otra() {
+        use ErrorAgregarClase::Solapada;
         let mut agenda = agenda_con_una_clase();
-        let antes_de_que_acabe = INICIO_CLASE + DURACION_CLASE - UN_MINUTO;
 
-        for (hora_inicio, motivo) in [
+        for (hora_inicio, resultado, motivo) in [
             (
-                antes_de_que_acabe,
-                "empieza un minuto antes de que acabe la otra",
+                INICIO_CLASE + DURACION_CLASE - UN_MINUTO,
+                Err(Solapada),
+                "empieza antes de que acabe la otra",
             ),
             (
                 INICIO_CLASE - DURACION_CLASE + UN_MINUTO,
-                "acaba un minuto después de que empiece la otra",
+                Err(Solapada),
+                "acaba después de que empiece la otra",
             ),
-            (INICIO_CLASE, "empieza a la misma hora que la otra"),
+            (INICIO_CLASE, Err(Solapada), "empieza a la vez que la otra"),
+            (
+                INICIO_CLASE + DURACION_CLASE,
+                Ok(()),
+                "empieza justo cuando acaba la otra",
+            ),
+            (
+                INICIO_CLASE - DURACION_CLASE,
+                Ok(()),
+                "acaba justo cuando empieza la otra",
+            ),
         ] {
             assert_eq!(
                 agenda.agregar_clase(hora_inicio, dni("12******Z")),
-                Err(ErrorAgregarClase::Solapada),
+                resultado,
                 "la clase {motivo}"
             );
         }
-        assert_eq!(
-            agenda.cancelar_y_buscar_sustituto(
-                antes_de_que_acabe,
-                INICIO_CLASE,
-                codigo_postal("18007")
-            ),
-            Err(ErrorBusquedaSustituto::ClaseInexistente),
-            "la clase solapada no debería quedarse en la agenda"
-        );
-    }
-
-    #[test]
-    fn una_clase_que_empieza_o_acaba_justo_cuando_otra_se_puede_agregar() {
-        let mut agenda = agenda_con_una_clase();
-
-        assert_eq!(
-            agenda.agregar_clase(INICIO_CLASE + DURACION_CLASE, dni("12******Z")),
-            Ok(()),
-            "la clase empieza justo cuando acaba la otra"
-        );
-        assert_eq!(
-            agenda.agregar_clase(INICIO_CLASE - DURACION_CLASE, dni("12******Z")),
-            Ok(()),
-            "la clase acaba justo cuando empieza la otra"
-        );
     }
 
     #[test]
