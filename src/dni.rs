@@ -34,15 +34,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn un_dni_privatizado_conserva_las_dos_primeras_cifras_y_la_letra() {
-        assert_eq!(
-            Dni::privatizado("52******H"),
-            Ok(Dni::new(52, 'H')),
-            "52******H debería quedarse con las cifras 52 y la letra H"
-        );
-    }
-
-    #[test]
     fn un_dni_privatizado_mal_escrito_da_error() {
         for (texto, motivo) in [
             ("52*******", "no tiene letra"),

@@ -223,15 +223,15 @@ mod tests {
         assert_eq!(
             sustitutos_con_aviso_a_las_y_coche_en_18007(aviso_justo_a_tiempo),
             Ok(HashSet::from([
-                dni("33******B"),
-                dni("11******A"),
-                dni("22******A")
+                Dni::new(33, 'B'),
+                Dni::new(11, 'A'),
+                Dni::new(22, 'A')
             ])),
             "con el margen justo para ir a un contiguo se llega a 18007 y a sus contiguos 18006 y 18008, pero no a 18009, y no sale 44******C, que es quien cancela"
         );
         assert_eq!(
             sustitutos_con_aviso_a_las_y_coche_en_18007(aviso_justo_a_tiempo + UN_MINUTO),
-            Ok(HashSet::from([dni("11******A")])),
+            Ok(HashSet::from([Dni::new(11, 'A')])),
             "con un minuto menos no da tiempo a ir a ningún contiguo, solo se llega a 18007"
         );
     }
