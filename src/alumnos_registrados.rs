@@ -6,9 +6,7 @@ use std::time::Duration;
 
 #[derive(Debug, PartialEq)]
 pub enum ErrorCargaAlumnos {
-    FilaIncompleta,
-    DniMalEscrito,
-    CodigoPostalMalEscrito,
+    FilaMalEscrita,
 }
 
 pub struct AlumnosRegistrados {
@@ -19,7 +17,7 @@ impl AlumnosRegistrados {
     pub fn desde_csv(contenido: &str) -> Result<Self, ErrorCargaAlumnos> {
         let mut alumnos = HashMap::new();
         for fila in contenido.lines().skip(1) {
-            let (dni, alumno) = leer_fila(fila)?;
+            let (dni, alumno) = leer_fila(fila).ok_or(ErrorCargaAlumnos::FilaMalEscrita)?;
             alumnos.insert(dni, alumno);
         }
         Ok(AlumnosRegistrados { alumnos })
@@ -42,14 +40,13 @@ impl AlumnosRegistrados {
     }
 }
 
-fn leer_fila(fila: &str) -> Result<(Dni, Alumno), ErrorCargaAlumnos> {
+fn leer_fila(fila: &str) -> Option<(Dni, Alumno)> {
     let [nombre, dni, codigo_postal] = fila.split(',').collect::<Vec<_>>()[..] else {
-        return Err(ErrorCargaAlumnos::FilaIncompleta);
+        return None;
     };
-    let dni = Dni::privatizado(dni).map_err(|_| ErrorCargaAlumnos::DniMalEscrito)?;
-    let codigo_postal = CodigoPostal::new(codigo_postal.to_string())
-        .map_err(|_| ErrorCargaAlumnos::CodigoPostalMalEscrito)?;
-    Ok((dni, Alumno::new(nombre.to_string(), codigo_postal)))
+    let dni = Dni::privatizado(dni).ok()?;
+    let codigo_postal = CodigoPostal::new(codigo_postal.to_string()).ok()?;
+    Some((dni, Alumno::new(nombre.to_string(), codigo_postal)))
 }
 
 #[cfg(test)]
@@ -79,26 +76,17 @@ mod tests {
 
     #[test]
     fn una_fila_mal_escrita_da_error() {
-        for (fila, error, motivo) in [
-            (
-                "Lu*** Sá***,52******H",
-                ErrorCargaAlumnos::FilaIncompleta,
-                "le falta el código postal",
-            ),
-            (
-                "Lu*** Sá***,52*******,18004",
-                ErrorCargaAlumnos::DniMalEscrito,
-                "el DNI no tiene letra",
-            ),
+        for (fila, motivo) in [
+            ("Lu*** Sá***,52******H", "le falta el código postal"),
+            ("Lu*** Sá***,52*******,18004", "el DNI no tiene letra"),
             (
                 "Lu*** Sá***,52******H,1804",
-                ErrorCargaAlumnos::CodigoPostalMalEscrito,
                 "el código postal tiene cuatro cifras",
             ),
         ] {
             assert_eq!(
                 cargar(&format!("{fila}\n")).err(),
-                Some(error),
+                Some(ErrorCargaAlumnos::FilaMalEscrita),
                 "la fila {motivo}"
             );
         }
