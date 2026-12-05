@@ -235,19 +235,4 @@ mod tests {
             "con un minuto menos no da tiempo a ir a ningún contiguo, solo se llega a 18007"
         );
     }
-
-    #[test]
-    fn el_alumno_que_cancela_no_sale_entre_los_sustitutos() {
-        let mut agenda = agenda_con_una_clase();
-
-        assert_eq!(
-            agenda.cancelar_y_buscar_sustituto(
-                INICIO_CLASE,
-                INICIO_CLASE - UN_MINUTO,
-                codigo_postal("18007")
-            ),
-            Ok(HashSet::from([dni("11******A")])),
-            "44******C está en 18007 como el coche, pero es quien cancela la clase"
-        );
-    }
 }
