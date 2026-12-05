@@ -106,31 +106,23 @@ mod tests {
     }
 
     fn agenda_con_alumnos() -> Agenda {
-        let alumnos = AlumnosRegistrados::desde_csv(
-            "nombre,dni,codigo_postal\n\
-             Pa*** Gó***,33******B,18006\n\
-             Ma*** To***,11******A,18007\n\
-             Ca*** Pé***,44******C,18007\n\
-             El*** Ru***,22******A,18008\n\
-             Lu*** Sá***,12******Z,18009\n",
-        )
-        .unwrap();
+        let alumnos = AlumnosRegistrados::desde_csv(include_str!("../datos/alumnos.csv")).unwrap();
         Agenda::new(UNIX_EPOCH, alumnos)
     }
 
     fn agenda_con_una_clase() -> Agenda {
         let mut agenda = agenda_con_alumnos();
         agenda
-            .agregar_clase(INICIO_CLASE, dni("44******C"))
+            .agregar_clase(INICIO_CLASE, dni("75******N"))
             .unwrap();
         agenda
     }
 
-    fn sustitutos_con_aviso_a_las_y_coche_en_18007(
+    fn sustitutos_con_aviso_a_las_y_coche_en_18006(
         hora_aviso: Duration,
     ) -> Result<HashSet<Dni>, ErrorBusquedaSustituto> {
         let mut agenda = agenda_con_una_clase();
-        agenda.cancelar_y_buscar_sustituto(INICIO_CLASE, hora_aviso, codigo_postal("18007"))
+        agenda.cancelar_y_buscar_sustituto(INICIO_CLASE, hora_aviso, codigo_postal("18006"))
     }
 
     #[test]
@@ -140,7 +132,7 @@ mod tests {
             (INICIO_CLASE + UN_MINUTO, "después de que empiece la clase"),
         ] {
             assert_eq!(
-                sustitutos_con_aviso_a_las_y_coche_en_18007(hora_aviso),
+                sustitutos_con_aviso_a_las_y_coche_en_18006(hora_aviso),
                 Err(ErrorBusquedaSustituto::Margen(ErrorMargen::AvisoTardio)),
                 "un aviso {motivo} no debería dejar margen"
             );
@@ -176,7 +168,7 @@ mod tests {
             ),
         ] {
             assert_eq!(
-                agenda.agregar_clase(hora_inicio, dni("12******Z")),
+                agenda.agregar_clase(hora_inicio, dni("52******H")),
                 resultado,
                 "la clase {motivo}"
             );
@@ -208,18 +200,21 @@ mod tests {
         let aviso_justo_a_tiempo = INICIO_CLASE - TIEMPO_A_UN_CONTIGUO;
 
         assert_eq!(
-            sustitutos_con_aviso_a_las_y_coche_en_18007(aviso_justo_a_tiempo),
+            sustitutos_con_aviso_a_las_y_coche_en_18006(aviso_justo_a_tiempo),
             Ok(HashSet::from([
-                Dni::new(33, 'B'),
-                Dni::new(11, 'A'),
-                Dni::new(22, 'A')
+                Dni::new(59, 'E'),
+                Dni::new(49, 'D'),
+                Dni::new(63, 'E'),
+                Dni::new(71, 'K'),
+                Dni::new(22, 'W'),
+                Dni::new(25, 'H')
             ])),
-            "con el margen justo para ir a un contiguo se llega a 18007 y a sus contiguos 18006 y 18008, pero no a 18009, y no sale 44******C, que es quien cancela"
+            "con el margen justo para ir a un contiguo se llega a 18006 y a sus contiguos 18005 y 18007, pero no a 18004, y no sale 75******N, que es quien cancela"
         );
         assert_eq!(
-            sustitutos_con_aviso_a_las_y_coche_en_18007(aviso_justo_a_tiempo + UN_MINUTO),
-            Ok(HashSet::from([Dni::new(11, 'A')])),
-            "con un minuto menos no da tiempo a ir a ningún contiguo, solo se llega a 18007"
+            sustitutos_con_aviso_a_las_y_coche_en_18006(aviso_justo_a_tiempo + UN_MINUTO),
+            Ok(HashSet::from([Dni::new(59, 'E')])),
+            "con un minuto menos no da tiempo a ir a ningún contiguo, solo se llega a 18006"
         );
     }
 }
