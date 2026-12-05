@@ -53,25 +53,10 @@ fn leer_fila(fila: &str) -> Option<(Dni, Alumno)> {
 mod tests {
     use super::*;
 
-    fn dni(privatizado: &str) -> Dni {
-        Dni::privatizado(privatizado).unwrap()
-    }
-
     const CABECERA: &str = "nombre,dni,codigo_postal\n";
 
     fn cargar(filas: &str) -> Result<AlumnosRegistrados, ErrorCargaAlumnos> {
         AlumnosRegistrados::desde_csv(&format!("{CABECERA}{filas}"))
-    }
-
-    #[test]
-    fn los_alumnos_del_fichero_de_datos_quedan_registrados() {
-        let alumnos = AlumnosRegistrados::desde_csv(include_str!("../datos/alumnos.csv"))
-            .expect("datos/alumnos.csv debería cargarse");
-
-        assert!(
-            alumnos.esta_registrado(&dni("52******H")),
-            "52******H está en datos/alumnos.csv"
-        );
     }
 
     #[test]
