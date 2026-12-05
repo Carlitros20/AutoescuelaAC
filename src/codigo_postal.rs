@@ -19,19 +19,13 @@ impl CodigoPostal {
         Ok(CodigoPostal { codigo })
     }
 
-    pub(crate) fn es_contiguo_a(&self, otro: &CodigoPostal) -> bool {
-        let este: u32 = self.codigo.parse().expect("tiene cinco cifras");
-        let otro: u32 = otro.codigo.parse().expect("tiene cinco cifras");
-        este.abs_diff(otro) == 1
-    }
-
     pub(crate) fn tiempo_hasta(&self, destino: &CodigoPostal) -> Option<Duration> {
-        if self.codigo == destino.codigo {
-            Some(Duration::ZERO)
-        } else if self.es_contiguo_a(destino) {
-            Some(TIEMPO_A_UN_CONTIGUO)
-        } else {
-            None
+        let origen: u32 = self.codigo.parse().expect("tiene cinco cifras");
+        let destino: u32 = destino.codigo.parse().expect("tiene cinco cifras");
+        match origen.abs_diff(destino) {
+            0 => Some(Duration::ZERO),
+            1 => Some(TIEMPO_A_UN_CONTIGUO),
+            _ => None,
         }
     }
 }
