@@ -1,3 +1,7 @@
+const CIFRAS_VISIBLES: usize = 2;
+const ASTERISCOS: usize = 6;
+const POSICION_LETRA: usize = CIFRAS_VISIBLES + ASTERISCOS;
+
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 
 pub struct Dni {
@@ -12,14 +16,16 @@ impl Dni {
 
     pub(crate) fn privatizado(texto: &str) -> Option<Self> {
         let caracteres = texto.as_bytes();
-        let bien_escrito = caracteres.len() == 9
-            && caracteres[..2].iter().all(u8::is_ascii_digit)
-            && caracteres[2..8].iter().all(|&caracter| caracter == b'*')
-            && caracteres[8].is_ascii_uppercase();
+        let bien_escrito = caracteres.len() == POSICION_LETRA + 1
+            && caracteres[..CIFRAS_VISIBLES].iter().all(u8::is_ascii_digit)
+            && caracteres[CIFRAS_VISIBLES..POSICION_LETRA]
+                .iter()
+                .all(|&caracter| caracter == b'*')
+            && caracteres[POSICION_LETRA].is_ascii_uppercase();
         if !bien_escrito {
             return None;
         }
-        let numero = texto[..2].parse().expect("tiene dos cifras");
-        Some(Dni::new(numero, char::from(caracteres[8])))
+        let numero = texto[..CIFRAS_VISIBLES].parse().expect("son cifras");
+        Some(Dni::new(numero, char::from(caracteres[POSICION_LETRA])))
     }
 }
