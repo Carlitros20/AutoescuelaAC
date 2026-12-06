@@ -63,7 +63,7 @@ mod tests {
     fn una_fila_mal_escrita_da_error() {
         for (fila, motivo) in [
             ("Lu*** Sá***,52******H", "le falta el código postal"),
-            ("Lu*** Sá***,52*****H,18004", "al DNI le falta un asterisco"),
+            ("Lu*** Sá***,523*****H,18004", "el DNI enseña tres cifras"),
             (
                 "Lu*** Sá***,52******H1,18004",
                 "el DNI tiene diez caracteres",
