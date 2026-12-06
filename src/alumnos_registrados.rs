@@ -45,7 +45,7 @@ fn leer_fila(fila: &str) -> Option<(Dni, Alumno)> {
         return None;
     };
     let dni = Dni::privatizado(dni)?;
-    let codigo_postal = CodigoPostal::new(codigo_postal.to_string())?;
+    let codigo_postal = CodigoPostal::new(codigo_postal)?;
     Some((dni, Alumno::new(nombre.to_string(), codigo_postal)))
 }
 
@@ -86,8 +86,8 @@ mod tests {
                 "el código postal tiene seis cifras",
             ),
             (
-                "Lu*** Sá***,52******H,18O04",
-                "el código postal lleva una O en vez de un cero",
+                "Lu*** Sá***,52******H,+8004",
+                "el código postal lleva un signo en vez de una cifra",
             ),
         ] {
             assert_eq!(

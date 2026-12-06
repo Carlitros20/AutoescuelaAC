@@ -98,7 +98,7 @@ mod tests {
     const UN_MINUTO: Duration = Duration::from_secs(60);
 
     fn codigo_postal(codigo: &str) -> CodigoPostal {
-        CodigoPostal::new(codigo.to_string()).unwrap()
+        CodigoPostal::new(codigo).unwrap()
     }
 
     fn dni(privatizado: &str) -> Dni {
