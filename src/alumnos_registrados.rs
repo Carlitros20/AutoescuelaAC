@@ -45,7 +45,7 @@ fn leer_fila(fila: &str) -> Option<(Dni, Alumno)> {
         return None;
     };
     let dni = Dni::privatizado(dni)?;
-    let codigo_postal = CodigoPostal::new(codigo_postal.to_string()).ok()?;
+    let codigo_postal = CodigoPostal::new(codigo_postal.to_string())?;
     Some((dni, Alumno::new(nombre.to_string(), codigo_postal)))
 }
 
