@@ -1,8 +1,3 @@
-#[derive(Debug)]
-pub enum ErrorDni {
-    MalEscrito,
-}
-
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 
 pub struct Dni {
@@ -15,16 +10,16 @@ impl Dni {
         Dni { numero, letra }
     }
 
-    pub(crate) fn privatizado(texto: &str) -> Result<Self, ErrorDni> {
+    pub(crate) fn privatizado(texto: &str) -> Option<Self> {
         let caracteres = texto.as_bytes();
         let bien_escrito = caracteres.len() == 9
             && caracteres[..2].iter().all(u8::is_ascii_digit)
             && caracteres[2..8].iter().all(|&caracter| caracter == b'*')
             && caracteres[8].is_ascii_uppercase();
         if !bien_escrito {
-            return Err(ErrorDni::MalEscrito);
+            return None;
         }
         let numero = texto[..2].parse().expect("tiene dos cifras");
-        Ok(Dni::new(numero, char::from(caracteres[8])))
+        Some(Dni::new(numero, char::from(caracteres[8])))
     }
 }

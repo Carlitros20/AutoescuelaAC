@@ -44,7 +44,7 @@ fn leer_fila(fila: &str) -> Option<(Dni, Alumno)> {
     let [nombre, dni, codigo_postal] = fila.split(',').collect::<Vec<_>>()[..] else {
         return None;
     };
-    let dni = Dni::privatizado(dni).ok()?;
+    let dni = Dni::privatizado(dni)?;
     let codigo_postal = CodigoPostal::new(codigo_postal.to_string()).ok()?;
     Some((dni, Alumno::new(nombre.to_string(), codigo_postal)))
 }
