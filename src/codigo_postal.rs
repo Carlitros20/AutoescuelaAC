@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+const CIFRAS: usize = 5;
 pub(crate) const TIEMPO_A_UN_CONTIGUO: Duration = Duration::from_secs(10 * 60);
 
 pub struct CodigoPostal {
@@ -8,7 +9,7 @@ pub struct CodigoPostal {
 
 impl CodigoPostal {
     pub(crate) fn new(codigo: &str) -> Option<Self> {
-        if codigo.len() != 5 || !codigo.bytes().all(|caracter| caracter.is_ascii_digit()) {
+        if codigo.len() != CIFRAS || !codigo.bytes().all(|caracter| caracter.is_ascii_digit()) {
             return None;
         }
         Some(CodigoPostal {
