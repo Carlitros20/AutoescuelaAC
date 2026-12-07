@@ -1,14 +1,14 @@
-FROM archlinux:latest
+FROM photon:latest
 
 ENV RUSTUP_HOME=/opt/rust/rustup \
     CARGO_HOME=/opt/rust/cargo \
     CARGO_TARGET_DIR=/tmp/target \
     PATH=/opt/rust/cargo/bin:$PATH
 
-RUN pacman -Syu --noconfirm --needed make gcc \
-    && rm -rf /var/cache/pacman/pkg/* \
+RUN tdnf install -y make gcc glibc-devel shadow \
+    && tdnf clean all \
     && useradd --create-home autoescuela \
-    && mkdir /opt/rust \
+    && mkdir --parents /opt/rust \
     && chown autoescuela /opt/rust
 
 USER autoescuela
