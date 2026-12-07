@@ -1,4 +1,4 @@
-FROM debian:trixie
+FROM ubuntu:26.04
 
 ENV RUSTUP_HOME=/opt/rustup \
     CARGO_HOME=/opt/cargo \
@@ -15,7 +15,8 @@ RUN apt-get update \
     && apt-get purge -y --auto-remove curl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-RUN useradd --create-home autoescuela
+RUN userdel --remove ubuntu \
+    && useradd --create-home autoescuela
 USER autoescuela
 
 WORKDIR /app/test
