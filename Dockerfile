@@ -1,8 +1,11 @@
-FROM rust:latest
+FROM rust:slim
 
 ENV CARGO_TARGET_DIR=/tmp/target
 
-RUN useradd --create-home autoescuela
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends make \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home autoescuela
 
 USER autoescuela
 
