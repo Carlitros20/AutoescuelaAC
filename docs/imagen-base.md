@@ -52,3 +52,33 @@ Se han comprobado abriendo un shell en la última versión de cada imagen.
 - Las demás distribuciones tienen etiqueta `latest`, y en su repositorio están `make`, el compilador de C con el que Rust enlaza los tests y `curl` para descargar `rustup`, con el que se instala la estable.
 
 Las que se aceptan aquí se construyen para comprobar el criterio 4 y medir su coste de uso.
+
+## Criterio 4 y coste de uso
+
+Cada candidata se ha construido en su commit con un `Dockerfile` que instala `make`, el enlazador y Rust con el usuario sin privilegios, y lanza `make test`. Se han medido en GitHub Actions con el [workflow de medición](https://github.com/Carlitros20/AutoescuelaAC/blob/medir-imagenes/.github/workflows/medir.yml), que construye cada candidata y la sube a Docker Hub, y en otra máquina sin nada descargado da su tamaño comprimido según Docker Hub, que es lo que se descarga, la descarga tres veces y ejecuta los tests tres veces con `docker run -u 1001` y los fuentes en solo lectura. Los resultados son de [esta ejecución](https://github.com/Carlitros20/AutoescuelaAC/actions/runs/47868702204), del 2026-12-07.
+
+Todas pasan el criterio 4. Los tiempos están en segundos; la primera ejecución de los tests es siempre más lenta porque la máquina no tiene nada en caché.
+
+- `photon` ([f8ca968](https://github.com/Carlitros20/AutoescuelaAC/commit/f8ca968)): 340,2 MB. Descarga en 9,8, 4,8 y 5,9; tests en 6,3, 0,75 y 0,78. No trae `useradd` ni `/opt`, y `gcc` no instala las bibliotecas de glibc, así que se instalan `shadow` y `glibc-devel`.
+- `ubuntu` ([bd83944](https://github.com/Carlitros20/AutoescuelaAC/commit/bd83944)): 355,6 MB. Descarga en 7,4, 6,8 y 5,9; tests en 5,7, 0,78 y 0,76. Trae el usuario `ubuntu` con UID 1000 en los grupos `sudo` y `adm`, que se borra.
+- `rockylinux` ([fdf6188](https://github.com/Carlitros20/AutoescuelaAC/commit/fdf6188)): 355,7 MB. Descarga en 6,8, 6,4 y 5,7; tests en 6,2, 0,77 y 0,79.
+- `alpine` ([4d4c3a3](https://github.com/Carlitros20/AutoescuelaAC/commit/4d4c3a3)): 356,2 MB. Descarga en 22,8, 22,5 y 10,0; tests en 3,8, 1,47 y 1,48, más lentos porque Rust compila para musl.
+- `almalinux` ([32b069f](https://github.com/Carlitros20/AutoescuelaAC/commit/32b069f)): 364,9 MB. Descarga en 7,0, 5,8 y 5,2; tests en 6,8, 0,72 y 0,71.
+- `debian` ([26fd0a5](https://github.com/Carlitros20/AutoescuelaAC/commit/26fd0a5)): 368,0 MB. Descarga en 20,6, 6,6 y 6,4; tests en 3,2, 0,90 y 0,90.
+- `fedora` ([b16bd5b](https://github.com/Carlitros20/AutoescuelaAC/commit/b16bd5b)): 368,0 MB. Descarga en 8,5, 5,3 y 5,3; tests en 4,5, 0,55 y 0,55.
+- `amazonlinux` ([3fa4180](https://github.com/Carlitros20/AutoescuelaAC/commit/3fa4180)): 371,1 MB. Descarga en 13,9, 18,2 y 17,1; tests en 6,2, 0,80 y 0,79.
+- `cleanstart/rust:latest-dev` ([2e35056](https://github.com/Carlitros20/AutoescuelaAC/commit/2e35056)): 431,7 MB. Descarga en 16,6, 8,0 y 6,9; tests en 5,6, 0,81 y 0,81. Trae Rust como paquete del sistema, sin `rustup`, así que no lee `rust-toolchain.toml`.
+- `mageia` ([f0e512a](https://github.com/Carlitros20/AutoescuelaAC/commit/f0e512a)): 432,7 MB. Descarga en 9,3, 7,5 y 7,3; tests en 3,6, 0,73 y 0,73.
+- `archlinux` ([277dd06](https://github.com/Carlitros20/AutoescuelaAC/commit/277dd06)): 467,0 MB. Descarga en 8,9, 8,6 y 8,8; tests en 4,1, 0,83 y 0,83. Instalar paquetes obliga a actualizar todo el sistema.
+- `alt` ([58bcb66](https://github.com/Carlitros20/AutoescuelaAC/commit/58bcb66)): 518,9 MB. Descarga en 10,9, 10,5 y 8,6; tests en 4,3, 0,86 y 0,85.
+- `rust:slim` ([c0842bf](https://github.com/Carlitros20/AutoescuelaAC/commit/c0842bf)): 545,3 MB. Descarga en 9,9, 9,6 y 9,6; tests en 4,2, 0,80 y 0,80.
+- `rust:alpine` ([9d27d23](https://github.com/Carlitros20/AutoescuelaAC/commit/9d27d23)): 621,1 MB. Descarga en 14,6, 11,5 y 10,2; tests en 9,6, 1,34 y 1,50.
+- `rust:latest` ([a2179b9](https://github.com/Carlitros20/AutoescuelaAC/commit/a2179b9)): 825,7 MB. Descarga en 15,9, 16,0 y 17,1; tests en 9,0, 0,78 y 0,81.
+
+Las tres de `rust` traen la estable instalada con el nombre de su versión, y `rustup` no deja registrarla como `stable`, así que hay que instalarla otra vez y llevan Rust dos veces.
+
+## Elección
+
+Se elige `photon:latest`, la que menos ocupa: 340,2 MB, unos 15 MB menos que `ubuntu`, `rockylinux` y `alpine`, las siguientes.
+
+El tiempo de descarga no sirve para ordenarlas: cambia más de una descarga a otra de la misma imagen que entre imágenes de tamaño parecido, como `alpine`, que tarda 22,8 s y 10,0 s, o `debian`, 20,6 s y 6,4 s. El tamaño no cambia y es lo que se descarga cada vez que se usa la imagen. Los tests, a partir de la segunda ejecución, tardan en `photon` lo mismo que en casi todas, entre 0,7 y 0,9 s; solo `fedora` baja a 0,55 s, 0,2 s menos a cambio de 28 MB más.
