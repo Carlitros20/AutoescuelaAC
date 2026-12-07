@@ -19,3 +19,24 @@ Una imagen se acepta si cumple todos:
 4. Ejecuta los tests con un usuario sin privilegios y con los fuentes en un directorio sin permiso de escritura.
 
 Entre las aceptadas se elige la de menor **coste de uso**: el tamaño de la imagen con todo instalado, que es lo que se descarga cada vez que se usa, y el tiempo que tarda en ejecutar los tests, que incluye compilar porque lo compilado no se guarda junto a los fuentes.
+
+## Imágenes encontradas
+
+Búsqueda hecha el 2026-12-07.
+
+### Con Rust
+
+Al buscar «rust», cumplen los criterios de búsqueda:
+
+- `rust`, la *Docker Official Image*, en sus variantes con Debian (`trixie` y `bookworm`, normales y `slim`) y con Alpine.
+- `cimg/rust`, de CircleCI (*Verified Publisher*).
+- `ubuntu/rust`, de Canonical (*Verified Publisher*).
+- `cleanstart/rust`, de CleanStart (*Verified Publisher*).
+
+Se descartan `circleci/rust` y `okteto/rust`, que no publican desde 2021 y 2020.
+
+### Distribuciones Linux
+
+Cumplen los criterios de búsqueda las *Docker Official Images* de `debian`, `ubuntu`, `alpine`, `fedora`, `archlinux`, `almalinux`, `rockylinux`, `oraclelinux`, `amazonlinux`, `photon`, `mageia` y `alt`.
+
+Se descartan `clearlinux`, `centos`, `sl`, `clefos` y `opensuse`, que Docker Hub marca como obsoletas.
