@@ -1,16 +1,12 @@
-FROM rust:alpine
+FROM cleanstart/rust:latest-dev
 
 ENV CARGO_TARGET_DIR=/tmp/target
 
-RUN apk add --no-cache make \
-    && adduser -D autoescuela
+USER root
 
-USER autoescuela
+RUN apk add --no-cache make
 
-COPY rust-toolchain.toml /opt/rust/
-
-RUN cd /opt/rust \
-    && rustup toolchain install
+USER clnstrt
 
 WORKDIR /app/test
 ENTRYPOINT ["make", "test"]
