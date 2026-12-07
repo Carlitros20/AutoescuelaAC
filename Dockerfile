@@ -1,4 +1,4 @@
-FROM rockylinux:10
+FROM oraclelinux:10
 
 ENV RUSTUP_HOME=/opt/rustup \
     CARGO_HOME=/opt/cargo \
