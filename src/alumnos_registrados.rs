@@ -41,12 +41,12 @@ impl AlumnosRegistrados {
 }
 
 fn leer_fila(fila: &str) -> Option<(Dni, Alumno)> {
-    let [nombre, dni, codigo_postal] = fila.split(',').collect::<Vec<_>>()[..] else {
+    let [_nombre, dni, codigo_postal] = fila.split(',').collect::<Vec<_>>()[..] else {
         return None;
     };
     let dni = Dni::privatizado(dni)?;
     let codigo_postal = CodigoPostal::new(codigo_postal)?;
-    Some((dni, Alumno::new(nombre.to_string(), codigo_postal)))
+    Some((dni, Alumno::new(codigo_postal)))
 }
 
 #[cfg(test)]
