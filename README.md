@@ -59,8 +59,8 @@ no pueden encontrarse a tiempo dentro del margen disponible.
 
 ## Instalación y comprobación
 Hace falta:
-- [rustup](https://rustup.rs). La versión de Rust del proyecto (1.99.0) está fijada en
-  `rust-toolchain.toml`, y rustup la instala sola la primera vez que se usa.
+- [rustup](https://rustup.rs). El proyecto usa la última versión estable de Rust, como
+  indica `rust-toolchain.toml`, y rustup la instala sola la primera vez que se usa.
 - make, que en Ubuntu viene con el paquete `build-essential`, el mismo que Rust necesita
   para enlazar.
 
