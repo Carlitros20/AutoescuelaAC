@@ -24,9 +24,11 @@ impl Clase {
     }
 
     pub(crate) fn cancelar(&mut self, instante: SystemTime) {
-        self.estado = EstadoClase::Cancelada {
-            instante_aviso: instante,
-        };
+        if let EstadoClase::Activa = self.estado {
+            self.estado = EstadoClase::Cancelada {
+                instante_aviso: instante,
+            };
+        }
     }
 
     pub(crate) fn quitar_su_alumno_de(&self, alumnos: &mut HashSet<Dni>) {

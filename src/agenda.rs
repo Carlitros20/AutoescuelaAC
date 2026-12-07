@@ -217,4 +217,20 @@ mod tests {
             "con un minuto menos no da tiempo a ir a ningún contiguo, solo se llega a 18006"
         );
     }
+
+    #[test]
+    fn el_margen_se_cuenta_desde_el_primer_aviso_de_cancelacion() {
+        let mut agenda = agenda_con_una_clase();
+        let con_el_primer_aviso = agenda.cancelar_y_buscar_sustituto(
+            INICIO_CLASE,
+            INICIO_CLASE - TIEMPO_A_UN_CONTIGUO,
+            codigo_postal("18006"),
+        );
+
+        assert_eq!(
+            agenda.cancelar_y_buscar_sustituto(INICIO_CLASE, INICIO_CLASE, codigo_postal("18006")),
+            con_el_primer_aviso,
+            "un segundo aviso a la hora de inicio no debería quitar el margen que dejó el primero"
+        );
+    }
 }
