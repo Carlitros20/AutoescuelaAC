@@ -1,11 +1,9 @@
-FROM rust:slim
+FROM rust:alpine
 
 ENV CARGO_TARGET_DIR=/tmp/target
 
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends make \
-    && rm -rf /var/lib/apt/lists/* \
-    && useradd --create-home autoescuela
+RUN apk add --no-cache make \
+    && adduser -D autoescuela
 
 USER autoescuela
 
