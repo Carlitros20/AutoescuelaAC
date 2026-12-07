@@ -75,7 +75,7 @@ impl Agenda {
             .get_mut(&inicio)
             .ok_or(ErrorBusquedaSustituto::ClaseInexistente)?;
         let margen = clase.cancelar(aviso, inicio)?;
-        let coche = UbicacionCoche::new(codigo_postal_coche, aviso);
+        let coche = UbicacionCoche::new(codigo_postal_coche);
         let mut alcanzables = self.alumnos.alcanzables_desde(&coche, margen);
         clase.quitar_su_alumno_de(&mut alcanzables);
         Ok(alcanzables)

@@ -1,14 +1,13 @@
 use crate::codigo_postal::CodigoPostal;
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 pub struct UbicacionCoche {
     ubi: CodigoPostal,
-    instante: SystemTime,
 }
 
 impl UbicacionCoche {
-    pub(crate) fn new(ubi: CodigoPostal, instante: SystemTime) -> Self {
-        UbicacionCoche { ubi, instante }
+    pub(crate) fn new(ubi: CodigoPostal) -> Self {
+        UbicacionCoche { ubi }
     }
 
     pub(crate) fn llega_a_tiempo(&self, destino: &CodigoPostal, margen: Duration) -> bool {
