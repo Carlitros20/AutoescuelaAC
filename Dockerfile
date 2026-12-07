@@ -1,14 +1,16 @@
-FROM photon:latest
+FROM alt:latest
 
 ENV RUSTUP_HOME=/opt/rust/rustup \
     CARGO_HOME=/opt/rust/cargo \
     CARGO_TARGET_DIR=/tmp/target \
     PATH=/opt/rust/cargo/bin:$PATH
 
-RUN tdnf install -y make gcc glibc-devel shadow \
-    && tdnf clean all \
+RUN apt-get update \
+    && apt-get install -y make gcc curl \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/* \
     && useradd --create-home autoescuela \
-    && mkdir --parents /opt/rust \
+    && mkdir /opt/rust \
     && chown autoescuela /opt/rust
 
 USER autoescuela
