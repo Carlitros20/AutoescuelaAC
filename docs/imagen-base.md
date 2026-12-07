@@ -40,3 +40,15 @@ Se descartan `circleci/rust` y `okteto/rust`, que no publican desde 2021 y 2020.
 Cumplen los criterios de búsqueda las *Docker Official Images* de `debian`, `ubuntu`, `alpine`, `fedora`, `archlinux`, `almalinux`, `rockylinux`, `oraclelinux`, `amazonlinux`, `photon`, `mageia` y `alt`.
 
 Se descartan `clearlinux`, `centos`, `sl`, `clefos` y `opensuse`, que Docker Hub marca como obsoletas.
+
+## Criterios 1 a 3
+
+Se han comprobado abriendo un shell en la última versión de cada imagen.
+
+- `ubuntu/rust` no se acepta: trae Rust 1.93.1 y no tiene gestor de paquetes, así que no se puede instalar la versión del proyecto ni `make`.
+- `cleanstart/rust` solo trae gestor de paquetes (`apk`) en su variante `-dev`, y en su repositorio están `rust` 1.99.0 y `make`. La variante sin `-dev` no se acepta.
+- De `rust` solo se usan `1.99.0-trixie`, `1.99.0-slim-trixie` y `1.99.0-alpine3.24`: `bookworm` y las versiones anteriores de Alpine no son la última versión de la imagen.
+- `cimg/rust` tiene la etiqueta `1.99.0` y trae `make`.
+- Todas las distribuciones tienen en su repositorio `make`, el compilador de C con el que Rust enlaza los tests y `curl` para descargar `rustup`, con el que se instala Rust 1.99.0.
+
+Las que se aceptan aquí se construyen para comprobar el criterio 4 y medir su coste de uso.
