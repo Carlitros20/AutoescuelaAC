@@ -1,12 +1,13 @@
-FROM alpine:latest
+FROM archlinux:latest
 
 ENV RUSTUP_HOME=/opt/rust/rustup \
     CARGO_HOME=/opt/rust/cargo \
     CARGO_TARGET_DIR=/tmp/target \
     PATH=/opt/rust/cargo/bin:$PATH
 
-RUN apk add --no-cache make gcc musl-dev curl \
-    && adduser -D autoescuela \
+RUN pacman -Syu --noconfirm --needed make gcc \
+    && rm -rf /var/cache/pacman/pkg/* \
+    && useradd --create-home autoescuela \
     && mkdir /opt/rust \
     && chown autoescuela /opt/rust
 
