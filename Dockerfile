@@ -1,11 +1,11 @@
-FROM rockylinux:latest
+FROM amazonlinux:latest
 
 ENV RUSTUP_HOME=/opt/rust/rustup \
     CARGO_HOME=/opt/rust/cargo \
     CARGO_TARGET_DIR=/tmp/target \
     PATH=/opt/rust/cargo/bin:$PATH
 
-RUN dnf install -y --setopt=install_weak_deps=False make gcc \
+RUN dnf install -y --setopt=install_weak_deps=False make gcc shadow-utils \
     && dnf clean all \
     && useradd --create-home autoescuela \
     && mkdir /opt/rust \
