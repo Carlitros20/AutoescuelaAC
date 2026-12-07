@@ -1,13 +1,12 @@
-FROM mageia:latest
+FROM alpine:latest
 
 ENV RUSTUP_HOME=/opt/rust/rustup \
     CARGO_HOME=/opt/rust/cargo \
     CARGO_TARGET_DIR=/tmp/target \
     PATH=/opt/rust/cargo/bin:$PATH
 
-RUN dnf install -y --setopt=install_weak_deps=False make gcc \
-    && dnf clean all \
-    && useradd --create-home autoescuela \
+RUN apk add --no-cache make gcc musl-dev curl \
+    && adduser -D autoescuela \
     && mkdir /opt/rust \
     && chown autoescuela /opt/rust
 
