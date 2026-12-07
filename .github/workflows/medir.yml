@@ -1,0 +1,87 @@
+name: Medir las candidatas a imagen base
+
+on:
+  push:
+    branches:
+      - medir-imagenes
+
+jobs:
+  construir:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        candidata:
+          - { nombre: debian, commit: 26fd0a5bb0b3968acc97c200b74b4cf0856b6468 }
+          - { nombre: ubuntu, commit: bd839440e6abdaa4e42c1272c73230b69981ed02 }
+          - { nombre: fedora, commit: b16bd5b9f001231b3c3938d1cfec7835df0cde49 }
+          - { nombre: almalinux, commit: 32b069fbc182749c872acffc3bd562beccc4b700 }
+          - { nombre: rockylinux, commit: fdf61887f29b648f40095ed5253cdc4e46556be3 }
+          - { nombre: amazonlinux, commit: 3fa4180b0cd23cea9a104604904fef6e2247cb9c }
+          - { nombre: mageia, commit: f0e512a336e5f1e5546438a5e8e9426707d839b6 }
+          - { nombre: alpine, commit: 4d4c3a3082028a844439fda9cd44b28bf8cf2a6a }
+          - { nombre: archlinux, commit: 277dd062fc5575d7d553287b18abac8387635488 }
+          - { nombre: photon, commit: f8ca968772c53bf8e969f5aded2dc638fd4cbc2a }
+          - { nombre: alt, commit: 58bcb665d568cce0157b23d11d57a5433c1c9dbd }
+          - { nombre: rust-latest, commit: a2179b9ba3ca788d5bc5a07c33cab596ff97ef6e }
+          - { nombre: rust-slim, commit: c0842bffb3a128b692b0ef87f0ca1054ab0417f6 }
+          - { nombre: rust-alpine, commit: 9d27d23b7605de35a852d4e90735dea3abb3e52c }
+          - { nombre: cleanstart, commit: 2e350568a0e1e085861c5dd05fd3d6bf5db2f6d1 }
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ matrix.candidata.commit }}
+      - uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/autoescuelaac:candidata-${{ matrix.candidata.nombre }}
+
+  medir:
+    needs: construir
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        candidata:
+          - { nombre: debian, commit: 26fd0a5bb0b3968acc97c200b74b4cf0856b6468 }
+          - { nombre: ubuntu, commit: bd839440e6abdaa4e42c1272c73230b69981ed02 }
+          - { nombre: fedora, commit: b16bd5b9f001231b3c3938d1cfec7835df0cde49 }
+          - { nombre: almalinux, commit: 32b069fbc182749c872acffc3bd562beccc4b700 }
+          - { nombre: rockylinux, commit: fdf61887f29b648f40095ed5253cdc4e46556be3 }
+          - { nombre: amazonlinux, commit: 3fa4180b0cd23cea9a104604904fef6e2247cb9c }
+          - { nombre: mageia, commit: f0e512a336e5f1e5546438a5e8e9426707d839b6 }
+          - { nombre: alpine, commit: 4d4c3a3082028a844439fda9cd44b28bf8cf2a6a }
+          - { nombre: archlinux, commit: 277dd062fc5575d7d553287b18abac8387635488 }
+          - { nombre: photon, commit: f8ca968772c53bf8e969f5aded2dc638fd4cbc2a }
+          - { nombre: alt, commit: 58bcb665d568cce0157b23d11d57a5433c1c9dbd }
+          - { nombre: rust-latest, commit: a2179b9ba3ca788d5bc5a07c33cab596ff97ef6e }
+          - { nombre: rust-slim, commit: c0842bffb3a128b692b0ef87f0ca1054ab0417f6 }
+          - { nombre: rust-alpine, commit: 9d27d23b7605de35a852d4e90735dea3abb3e52c }
+          - { nombre: cleanstart, commit: 2e350568a0e1e085861c5dd05fd3d6bf5db2f6d1 }
+    env:
+      IMAGEN: carlitros20/autoescuelaac:candidata-${{ matrix.candidata.nombre }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Tamaño en Docker Hub
+        run: |
+          curl -s "https://hub.docker.com/v2/repositories/carlitros20/autoescuelaac/tags/candidata-${{ matrix.candidata.nombre }}" \
+            | jq '.images[] | select(.architecture == "amd64") | .size'
+      - name: Descarga
+        run: |
+          TIMEFORMAT='%R s'
+          for i in 1 2 3; do
+            docker image rm --force "$IMAGEN" > /dev/null 2>&1 || true
+            time docker pull --quiet "$IMAGEN"
+          done
+          docker image inspect "$IMAGEN" --format '{{.Size}}'
+      - name: Tests
+        run: |
+          TIMEFORMAT='%R s'
+          for i in 1 2 3; do
+            time docker run --rm -u 1001 -v "$PWD":/app/test:ro "$IMAGEN" > /dev/null
+          done
