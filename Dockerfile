@@ -1,4 +1,4 @@
-FROM fedora:45
+FROM almalinux:10
 
 ENV RUSTUP_HOME=/opt/rustup \
     CARGO_HOME=/opt/cargo \
