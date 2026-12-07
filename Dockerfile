@@ -1,12 +1,24 @@
-FROM cleanstart/rust:latest-dev
+FROM photon:latest
 
-ENV CARGO_TARGET_DIR=/tmp/target
+ENV RUSTUP_HOME=/opt/rust/rustup \
+    CARGO_HOME=/opt/rust/cargo \
+    CARGO_TARGET_DIR=/tmp/target \
+    PATH=/opt/rust/cargo/bin:$PATH
 
-USER root
+RUN tdnf install -y make gcc glibc-devel shadow \
+    && tdnf clean all \
+    && useradd --create-home autoescuela \
+    && mkdir --parents /opt/rust \
+    && chown autoescuela /opt/rust
 
-RUN apk add --no-cache make
+USER autoescuela
 
-USER clnstrt
+COPY rust-toolchain.toml /opt/rust/
+
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+    | sh -s -- -y --no-modify-path --profile minimal --default-toolchain none \
+    && cd /opt/rust \
+    && rustup toolchain install
 
 WORKDIR /app/test
 ENTRYPOINT ["make", "test"]
