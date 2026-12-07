@@ -1,25 +1,14 @@
-FROM alt:latest
+FROM rust:latest
 
-ENV RUSTUP_HOME=/opt/rust/rustup \
-    CARGO_HOME=/opt/rust/cargo \
-    CARGO_TARGET_DIR=/tmp/target \
-    PATH=/opt/rust/cargo/bin:$PATH
+ENV CARGO_TARGET_DIR=/tmp/target
 
-RUN apt-get update \
-    && apt-get install -y make gcc curl \
-    && apt-get clean \
-    && rm -rf /var/lib/apt/lists/* \
-    && useradd --create-home autoescuela \
-    && mkdir /opt/rust \
-    && chown autoescuela /opt/rust
+RUN useradd --create-home autoescuela
 
 USER autoescuela
 
 COPY rust-toolchain.toml /opt/rust/
 
-RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
-    | sh -s -- -y --no-modify-path --profile minimal --default-toolchain none \
-    && cd /opt/rust \
+RUN cd /opt/rust \
     && rustup toolchain install
 
 WORKDIR /app/test
