@@ -6,7 +6,6 @@ use crate::estado_clase::EstadoClase;
 
 #[derive(Debug, PartialEq)]
 pub enum ErrorMargen {
-    SinAviso,
     AvisoTardio,
 }
 
@@ -23,25 +22,23 @@ impl Clase {
         }
     }
 
-    pub(crate) fn cancelar(&mut self, instante: SystemTime) {
-        if let EstadoClase::Activa = self.estado {
-            self.estado = EstadoClase::Cancelada {
-                instante_aviso: instante,
-            };
+    pub(crate) fn cancelar(
+        &mut self,
+        aviso: SystemTime,
+        inicio: SystemTime,
+    ) -> Result<Duration, ErrorMargen> {
+        let instante_aviso = match self.estado {
+            EstadoClase::Activa => aviso,
+            EstadoClase::Cancelada { instante_aviso } => instante_aviso,
+        };
+        self.estado = EstadoClase::Cancelada { instante_aviso };
+        match inicio.duration_since(instante_aviso) {
+            Ok(margen) if !margen.is_zero() => Ok(margen),
+            _ => Err(ErrorMargen::AvisoTardio),
         }
     }
 
     pub(crate) fn quitar_su_alumno_de(&self, alumnos: &mut HashSet<Dni>) {
         alumnos.remove(&self.dni_alumno);
-    }
-
-    pub(crate) fn margen(&self, inicio: SystemTime) -> Result<Duration, ErrorMargen> {
-        let EstadoClase::Cancelada { instante_aviso } = self.estado else {
-            return Err(ErrorMargen::SinAviso);
-        };
-        match inicio.duration_since(instante_aviso) {
-            Ok(margen) if !margen.is_zero() => Ok(margen),
-            _ => Err(ErrorMargen::AvisoTardio),
-        }
     }
 }
