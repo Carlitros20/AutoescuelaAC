@@ -81,6 +81,16 @@ make test
 Por qué se usan Cargo y make: [gestores de dependencias y de tareas](docs/gestores-dependencias-tareas.md).
 Con qué se escriben y ejecutan los tests: [herramientas de test](docs/herramientas-test.md).
 
+Los tests también se pueden ejecutar sin instalar nada más que Docker, con el entorno de
+pruebas publicado en Docker Hub. Desde el directorio del repositorio:
+
+```sh
+docker run -t -v `pwd`:/app/test carlitros20/autoescuelaac
+```
+
+La orden descarga la imagen si no está, monta el repositorio en `/app/test` y ejecuta
+`make test`. Por qué se ha elegido esa imagen: [imagen base](docs/imagen-base.md).
+
 ## Planificación del proyecto
 El proyecto se ha planificado en historias de usuario, milestones y user
 journeys, siguiendo el objetivo 1 de la asignatura:
