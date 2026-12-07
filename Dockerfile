@@ -1,4 +1,4 @@
-FROM debian:latest
+FROM ubuntu:latest
 
 ENV RUSTUP_HOME=/opt/rust/rustup \
     CARGO_HOME=/opt/rust/cargo \
@@ -8,6 +8,7 @@ ENV RUSTUP_HOME=/opt/rust/rustup \
 RUN apt-get update \
     && apt-get install -y --no-install-recommends make gcc libc6-dev curl ca-certificates \
     && rm -rf /var/lib/apt/lists/* \
+    && userdel --remove ubuntu \
     && useradd --create-home autoescuela \
     && mkdir /opt/rust \
     && chown autoescuela /opt/rust
