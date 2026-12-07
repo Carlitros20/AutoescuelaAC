@@ -82,3 +82,10 @@ Las tres de `rust` traen la estable instalada con el nombre de su versión, y `r
 Se elige `photon:latest`, la que menos ocupa: 340,2 MB, unos 15 MB menos que `ubuntu`, `rockylinux` y `alpine`, las siguientes.
 
 El tiempo de descarga no sirve para ordenarlas: cambia más de una descarga a otra de la misma imagen que entre imágenes de tamaño parecido, como `alpine`, que tarda 22,8 s y 10,0 s, o `debian`, 20,6 s y 6,4 s. El tamaño no cambia y es lo que se descarga cada vez que se usa la imagen. Los tests, a partir de la segunda ejecución, tardan en `photon` lo mismo que en casi todas, entre 0,7 y 0,9 s; solo `fedora` baja a 0,55 s, 0,2 s menos a cambio de 28 MB más.
+
+Las capturas son de la ejecución y de las medidas de las tres que menos ocupan, por si los registros de GitHub Actions dejan de estar disponibles:
+
+![Ejecución del workflow de medición, con todos los trabajos completados](../img/imagen-base-ejecucion.png)
+![Tamaño y descargas de photon](../img/imagen-base-photon.png)
+![Tamaño y descargas de ubuntu](../img/imagen-base-ubuntu.png)
+![Tamaño y descargas de rockylinux](../img/imagen-base-rockylinux.png)
