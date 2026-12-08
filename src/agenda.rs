@@ -1,7 +1,6 @@
 use crate::alumnos_registrados::AlumnosRegistrados;
 use crate::clase::{Clase, ErrorMargen};
 use crate::codigo_postal::CodigoPostal;
-use crate::dni::Dni;
 use crate::ubicacion_coche::UbicacionCoche;
 use std::collections::{BTreeMap, HashSet};
 use std::time::{Duration, SystemTime};
@@ -44,10 +43,10 @@ impl Agenda {
     pub fn agregar_clase(
         &mut self,
         hora_inicio: Duration,
-        dni_alumno: Dni,
+        dni_alumno: &str,
     ) -> Result<(), ErrorAgregarClase> {
         let inicio = self.instante(hora_inicio);
-        if !self.alumnos.esta_registrado(&dni_alumno) {
+        if !self.alumnos.esta_registrado(dni_alumno) {
             return Err(ErrorAgregarClase::AlumnoNoRegistrado);
         }
         let anterior = self.clases.range(..=inicio).next_back();
@@ -58,7 +57,8 @@ impl Agenda {
         if siguiente.is_some_and(|(&otra, _)| inicio + DURACION_CLASE > otra) {
             return Err(ErrorAgregarClase::Solapada);
         }
-        self.clases.insert(inicio, Clase::new(dni_alumno));
+        self.clases
+            .insert(inicio, Clase::new(dni_alumno.to_string()));
         Ok(())
     }
 
@@ -67,7 +67,7 @@ impl Agenda {
         hora_inicio: Duration,
         hora_aviso: Duration,
         codigo_postal_coche: CodigoPostal,
-    ) -> Result<HashSet<Dni>, ErrorBusquedaSustituto> {
+    ) -> Result<HashSet<String>, ErrorBusquedaSustituto> {
         let inicio = self.instante(hora_inicio);
         let aviso = self.instante(hora_aviso);
         let clase = self
@@ -90,7 +90,6 @@ impl Agenda {
 mod tests {
     use super::*;
     use crate::codigo_postal::{CodigoPostal, TIEMPO_A_UN_CONTIGUO};
-    use crate::dni::Dni;
     use std::time::UNIX_EPOCH;
 
     const INICIO_CLASE: Duration = Duration::from_secs(17 * 60 * 60);
@@ -108,12 +107,8 @@ mod tests {
         CodigoPostal::new(codigo).unwrap()
     }
 
-    fn dni(privatizado: &str) -> Dni {
-        Dni::privatizado(privatizado).unwrap()
-    }
-
-    fn alumnos(dnis: &[&str]) -> HashSet<Dni> {
-        dnis.iter().map(|privatizado| dni(privatizado)).collect()
+    fn alumnos(dnis: &[&str]) -> HashSet<String> {
+        dnis.iter().map(|dni| dni.to_string()).collect()
     }
 
     fn agenda_con_alumnos() -> Agenda {
@@ -123,15 +118,13 @@ mod tests {
 
     fn agenda_con_una_clase() -> Agenda {
         let mut agenda = agenda_con_alumnos();
-        agenda
-            .agregar_clase(INICIO_CLASE, dni("75******N"))
-            .unwrap();
+        agenda.agregar_clase(INICIO_CLASE, "75******N").unwrap();
         agenda
     }
 
     fn sustitutos_con_aviso_a_las_y_coche_en_18006(
         hora_aviso: Duration,
-    ) -> Result<HashSet<Dni>, ErrorBusquedaSustituto> {
+    ) -> Result<HashSet<String>, ErrorBusquedaSustituto> {
         let mut agenda = agenda_con_una_clase();
         agenda.cancelar_y_buscar_sustituto(INICIO_CLASE, hora_aviso, codigo_postal("18006"))
     }
@@ -179,7 +172,7 @@ mod tests {
             ),
         ] {
             assert_eq!(
-                agenda.agregar_clase(hora_inicio, dni("52******H")),
+                agenda.agregar_clase(hora_inicio, "52******H"),
                 resultado,
                 "la clase {motivo}"
             );
@@ -191,7 +184,7 @@ mod tests {
         let mut agenda = agenda_con_alumnos();
 
         assert_eq!(
-            agenda.agregar_clase(INICIO_CLASE, dni("99******R")),
+            agenda.agregar_clase(INICIO_CLASE, "99******R"),
             Err(ErrorAgregarClase::AlumnoNoRegistrado),
             "el alumno 99******R no está registrado en la autoescuela"
         );

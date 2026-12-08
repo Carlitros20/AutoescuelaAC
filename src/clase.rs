@@ -1,6 +1,5 @@
 use std::time::{Duration, SystemTime};
 
-use crate::dni::Dni;
 use crate::estado_clase::EstadoClase;
 
 #[derive(Debug, PartialEq)]
@@ -9,12 +8,12 @@ pub enum ErrorMargen {
 }
 
 pub struct Clase {
-    pub(crate) dni_alumno: Dni,
+    pub(crate) dni_alumno: String,
     estado: EstadoClase,
 }
 
 impl Clase {
-    pub(crate) fn new(dni_alumno: Dni) -> Self {
+    pub(crate) fn new(dni_alumno: String) -> Self {
         Clase {
             dni_alumno,
             estado: EstadoClase::Activa,

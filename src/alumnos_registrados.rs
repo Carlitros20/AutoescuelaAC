@@ -1,6 +1,6 @@
+use crate::alumno::Alumno;
 use crate::codigo_postal::CodigoPostal;
 use crate::ubicacion_coche::UbicacionCoche;
-use crate::{alumno::Alumno, dni::Dni};
 use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
@@ -10,7 +10,7 @@ pub enum ErrorCargaAlumnos {
 }
 
 pub struct AlumnosRegistrados {
-    alumnos: HashMap<Dni, Alumno>,
+    alumnos: HashMap<String, Alumno>,
 }
 
 impl AlumnosRegistrados {
@@ -23,7 +23,7 @@ impl AlumnosRegistrados {
         Ok(AlumnosRegistrados { alumnos })
     }
 
-    pub(crate) fn esta_registrado(&self, dni: &Dni) -> bool {
+    pub(crate) fn esta_registrado(&self, dni: &str) -> bool {
         self.alumnos.contains_key(dni)
     }
 
@@ -31,7 +31,7 @@ impl AlumnosRegistrados {
         &self,
         coche: &UbicacionCoche,
         margen: Duration,
-    ) -> HashSet<Dni> {
+    ) -> HashSet<String> {
         self.alumnos
             .iter()
             .filter(|(_, alumno)| alumno.es_alcanzable_desde(coche, margen))
@@ -40,13 +40,12 @@ impl AlumnosRegistrados {
     }
 }
 
-fn leer_fila(fila: &str) -> Option<(Dni, Alumno)> {
+fn leer_fila(fila: &str) -> Option<(String, Alumno)> {
     let [_nombre, dni, codigo_postal] = fila.split(',').collect::<Vec<_>>()[..] else {
         return None;
     };
-    let dni = Dni::privatizado(dni)?;
     let codigo_postal = CodigoPostal::new(codigo_postal)?;
-    Some((dni, Alumno::new(codigo_postal)))
+    Some((dni.to_string(), Alumno::new(codigo_postal)))
 }
 
 #[cfg(test)]
@@ -63,20 +62,6 @@ mod tests {
     fn una_fila_mal_escrita_da_error() {
         for (fila, motivo) in [
             ("Lu*** Sá***,52******H", "le falta el código postal"),
-            ("Lu*** Sá***,523*****H,18004", "el DNI enseña tres cifras"),
-            (
-                "Lu*** Sá***,52******H1,18004",
-                "el DNI tiene diez caracteres",
-            ),
-            (
-                "Lu*** Sá***,5A******H,18004",
-                "el DNI tiene una letra en lugar de una cifra",
-            ),
-            (
-                "Lu*** Sá***,52******h,18004",
-                "el DNI tiene la letra en minúscula",
-            ),
-            ("Lu*** Sá***,12345678Z,18004", "el DNI no está privatizado"),
             (
                 "Lu*** Sá***,52******H,1804",
                 "el código postal tiene cuatro cifras",
