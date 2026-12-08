@@ -1,4 +1,3 @@
-use crate::alumno::Alumno;
 use crate::codigo_postal::CodigoPostal;
 use std::collections::{HashMap, HashSet};
 use std::time::Duration;
@@ -9,15 +8,15 @@ pub enum ErrorCargaAlumnos {
 }
 
 pub struct AlumnosRegistrados {
-    alumnos: HashMap<String, Alumno>,
+    alumnos: HashMap<String, CodigoPostal>,
 }
 
 impl AlumnosRegistrados {
     pub fn desde_csv(contenido: &str) -> Result<Self, ErrorCargaAlumnos> {
         let mut alumnos = HashMap::new();
         for fila in contenido.lines().skip(1) {
-            let (dni, alumno) = leer_fila(fila).ok_or(ErrorCargaAlumnos::FilaMalEscrita)?;
-            alumnos.insert(dni, alumno);
+            let (dni, codigo_postal) = leer_fila(fila).ok_or(ErrorCargaAlumnos::FilaMalEscrita)?;
+            alumnos.insert(dni, codigo_postal);
         }
         Ok(AlumnosRegistrados { alumnos })
     }
@@ -31,21 +30,24 @@ impl AlumnosRegistrados {
         alumno_en_curso: &str,
         margen: Duration,
     ) -> HashSet<String> {
-        let en_curso = &self.alumnos[alumno_en_curso];
+        let coche = &self.alumnos[alumno_en_curso];
         self.alumnos
             .iter()
-            .filter(|(_, alumno)| alumno.es_alcanzable_desde(en_curso, margen))
+            .filter(|(_, codigo_postal)| {
+                coche
+                    .tiempo_hasta(codigo_postal)
+                    .is_some_and(|tiempo| tiempo <= margen)
+            })
             .map(|(dni, _)| dni.clone())
             .collect()
     }
 }
 
-fn leer_fila(fila: &str) -> Option<(String, Alumno)> {
+fn leer_fila(fila: &str) -> Option<(String, CodigoPostal)> {
     let [_nombre, dni, codigo_postal] = fila.split(',').collect::<Vec<_>>()[..] else {
         return None;
     };
-    let codigo_postal = CodigoPostal::new(codigo_postal)?;
-    Some((dni.to_string(), Alumno::new(codigo_postal)))
+    Some((dni.to_string(), CodigoPostal::new(codigo_postal)?))
 }
 
 #[cfg(test)]
