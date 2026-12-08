@@ -57,6 +57,19 @@ en un momento distinto y sin estar juntos. Sin un punto de acceso común,
 disponible desde ambos dispositivos en tiempo real, esos dos hechos
 no pueden encontrarse a tiempo dentro del margen disponible.
 
+## Estado del proyecto
+Está resuelta la lógica de negocio de la primera historia de usuario,
+[HU001](https://github.com/Carlitros20/AutoescuelaAC/issues/2): cuando al profesor le
+cancelan una clase, la agenda del día calcula a qué alumnos registrados puede recoger antes de
+que empiece, según el código postal del alumno con el que está dando clase y el margen que
+deja el aviso. Lo hace `Agenda::cancelar_y_buscar_sustituto`, en [src/agenda.rs](src/agenda.rs),
+con los alumnos de [datos/alumnos.csv](datos/alumnos.csv).
+
+Esa lógica tiene tests, que se pasan con `make test` o con el entorno de pruebas publicado en
+Docker Hub, como se explica a continuación. Queda pendiente
+[HU002](https://github.com/Carlitros20/AutoescuelaAC/issues/3), con varias cancelaciones el
+mismo día.
+
 ## Instalación y comprobación
 Hace falta:
 - [rustup](https://rustup.rs). El proyecto usa la última versión estable de Rust, como
