@@ -1,6 +1,5 @@
 use crate::alumno::Alumno;
 use crate::codigo_postal::CodigoPostal;
-use crate::ubicacion_coche::UbicacionCoche;
 use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
@@ -29,7 +28,7 @@ impl AlumnosRegistrados {
 
     pub(crate) fn alcanzables_desde(
         &self,
-        coche: &UbicacionCoche,
+        coche: &CodigoPostal,
         margen: Duration,
     ) -> HashSet<String> {
         self.alumnos

@@ -1,7 +1,6 @@
 use crate::alumnos_registrados::AlumnosRegistrados;
 use crate::clase::{Clase, ErrorMargen};
 use crate::codigo_postal::CodigoPostal;
-use crate::ubicacion_coche::UbicacionCoche;
 use std::collections::{BTreeMap, HashSet};
 use std::time::{Duration, SystemTime};
 
@@ -75,8 +74,7 @@ impl Agenda {
             .get_mut(&inicio)
             .ok_or(ErrorBusquedaSustituto::ClaseInexistente)?;
         let margen = clase.cancelar(aviso, inicio)?;
-        let coche = UbicacionCoche::new(codigo_postal_coche);
-        let mut alcanzables = self.alumnos.alcanzables_desde(&coche, margen);
+        let mut alcanzables = self.alumnos.alcanzables_desde(&codigo_postal_coche, margen);
         alcanzables.remove(&clase.dni_alumno);
         Ok(alcanzables)
     }
