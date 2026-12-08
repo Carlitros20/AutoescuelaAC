@@ -25,15 +25,13 @@ impl From<ErrorMargen> for ErrorBusquedaSustituto {
 }
 
 pub struct Agenda {
-    dia: SystemTime,
     clases: BTreeMap<SystemTime, Clase>,
     alumnos: AlumnosRegistrados,
 }
 
 impl Agenda {
-    pub fn new(dia: SystemTime, alumnos: AlumnosRegistrados) -> Self {
+    pub fn new(alumnos: AlumnosRegistrados) -> Self {
         Agenda {
-            dia,
             clases: BTreeMap::new(),
             alumnos,
         }
@@ -41,10 +39,9 @@ impl Agenda {
 
     pub fn agregar_clase(
         &mut self,
-        hora_inicio: Duration,
+        inicio: SystemTime,
         dni_alumno: &str,
     ) -> Result<(), ErrorAgregarClase> {
-        let inicio = self.dia + hora_inicio;
         if !self.alumnos.esta_registrado(dni_alumno) {
             return Err(ErrorAgregarClase::AlumnoNoRegistrado);
         }
@@ -63,11 +60,9 @@ impl Agenda {
 
     pub fn cancelar_y_buscar_sustituto(
         &mut self,
-        hora_inicio: Duration,
-        hora_aviso: Duration,
+        inicio: SystemTime,
+        aviso: SystemTime,
     ) -> Result<HashSet<String>, ErrorBusquedaSustituto> {
-        let inicio = self.dia + hora_inicio;
-        let aviso = self.dia + hora_aviso;
         let alumno_en_curso = self
             .clases
             .range(..inicio)
@@ -105,19 +100,23 @@ mod tests {
         "25******H",
     ];
 
+    fn a_las(hora: Duration) -> SystemTime {
+        UNIX_EPOCH + hora
+    }
+
     fn alumnos(dnis: &[&str]) -> HashSet<String> {
         dnis.iter().map(|dni| dni.to_string()).collect()
     }
 
     fn agenda_con_alumnos() -> Agenda {
         let alumnos = AlumnosRegistrados::desde_csv(include_str!("../datos/alumnos.csv")).unwrap();
-        Agenda::new(UNIX_EPOCH, alumnos)
+        Agenda::new(alumnos)
     }
 
     fn agenda_con_una_clase() -> Agenda {
         let mut agenda = agenda_con_alumnos();
         agenda
-            .agregar_clase(INICIO_CLASE, ALUMNO_DE_LA_CLASE)
+            .agregar_clase(a_las(INICIO_CLASE), ALUMNO_DE_LA_CLASE)
             .unwrap();
         agenda
     }
@@ -125,7 +124,7 @@ mod tests {
     fn agenda_con_una_clase_en_curso() -> Agenda {
         let mut agenda = agenda_con_una_clase();
         agenda
-            .agregar_clase(INICIO_CLASE - DURACION_CLASE, ALUMNO_EN_CURSO)
+            .agregar_clase(a_las(INICIO_CLASE - DURACION_CLASE), ALUMNO_EN_CURSO)
             .unwrap();
         agenda
     }
@@ -134,7 +133,7 @@ mod tests {
         hora_aviso: Duration,
     ) -> Result<HashSet<String>, ErrorBusquedaSustituto> {
         let mut agenda = agenda_con_una_clase_en_curso();
-        agenda.cancelar_y_buscar_sustituto(INICIO_CLASE, hora_aviso)
+        agenda.cancelar_y_buscar_sustituto(a_las(INICIO_CLASE), a_las(hora_aviso))
     }
 
     #[test]
@@ -180,7 +179,7 @@ mod tests {
             ),
         ] {
             assert_eq!(
-                agenda.agregar_clase(hora_inicio, ALUMNO_DE_LA_CLASE),
+                agenda.agregar_clase(a_las(hora_inicio), ALUMNO_DE_LA_CLASE),
                 resultado,
                 "la clase {motivo}"
             );
@@ -192,12 +191,15 @@ mod tests {
         let mut agenda = agenda_con_alumnos();
 
         assert_eq!(
-            agenda.agregar_clase(INICIO_CLASE, NO_REGISTRADO),
+            agenda.agregar_clase(a_las(INICIO_CLASE), NO_REGISTRADO),
             Err(ErrorAgregarClase::AlumnoNoRegistrado),
             "el alumno {NO_REGISTRADO} no está registrado en la autoescuela"
         );
         assert_eq!(
-            agenda.cancelar_y_buscar_sustituto(INICIO_CLASE, INICIO_CLASE - TIEMPO_A_UN_CONTIGUO),
+            agenda.cancelar_y_buscar_sustituto(
+                a_las(INICIO_CLASE),
+                a_las(INICIO_CLASE - TIEMPO_A_UN_CONTIGUO),
+            ),
             Err(ErrorBusquedaSustituto::ClaseInexistente),
             "la clase del alumno no registrado no debería quedarse en la agenda"
         );
@@ -223,11 +225,13 @@ mod tests {
     #[test]
     fn el_margen_se_cuenta_desde_el_primer_aviso_de_cancelacion() {
         let mut agenda = agenda_con_una_clase_en_curso();
-        let con_el_primer_aviso =
-            agenda.cancelar_y_buscar_sustituto(INICIO_CLASE, INICIO_CLASE - TIEMPO_A_UN_CONTIGUO);
+        let con_el_primer_aviso = agenda.cancelar_y_buscar_sustituto(
+            a_las(INICIO_CLASE),
+            a_las(INICIO_CLASE - TIEMPO_A_UN_CONTIGUO),
+        );
 
         assert_eq!(
-            agenda.cancelar_y_buscar_sustituto(INICIO_CLASE, INICIO_CLASE),
+            agenda.cancelar_y_buscar_sustituto(a_las(INICIO_CLASE), a_las(INICIO_CLASE)),
             con_el_primer_aviso,
             "un segundo aviso a la hora de inicio no debería quitar el margen que dejó el primero"
         );
@@ -238,7 +242,10 @@ mod tests {
         let mut agenda = agenda_con_una_clase();
 
         assert_eq!(
-            agenda.cancelar_y_buscar_sustituto(INICIO_CLASE, INICIO_CLASE - TIEMPO_A_UN_CONTIGUO),
+            agenda.cancelar_y_buscar_sustituto(
+                a_las(INICIO_CLASE),
+                a_las(INICIO_CLASE - TIEMPO_A_UN_CONTIGUO),
+            ),
             Err(ErrorBusquedaSustituto::SinClaseEnCurso),
             "si la clase cancelada es la primera del día, no hay clase en curso desde la que ir a por el sustituto"
         );
