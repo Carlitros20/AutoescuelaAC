@@ -45,7 +45,7 @@ impl Agenda {
         hora_inicio: Duration,
         dni_alumno: &str,
     ) -> Result<(), ErrorAgregarClase> {
-        let inicio = self.instante(hora_inicio);
+        let inicio = self.dia + hora_inicio;
         if !self.alumnos.esta_registrado(dni_alumno) {
             return Err(ErrorAgregarClase::AlumnoNoRegistrado);
         }
@@ -68,8 +68,8 @@ impl Agenda {
         hora_aviso: Duration,
         codigo_postal_coche: CodigoPostal,
     ) -> Result<HashSet<String>, ErrorBusquedaSustituto> {
-        let inicio = self.instante(hora_inicio);
-        let aviso = self.instante(hora_aviso);
+        let inicio = self.dia + hora_inicio;
+        let aviso = self.dia + hora_aviso;
         let clase = self
             .clases
             .get_mut(&inicio)
@@ -79,10 +79,6 @@ impl Agenda {
         let mut alcanzables = self.alumnos.alcanzables_desde(&coche, margen);
         alcanzables.remove(&clase.dni_alumno);
         Ok(alcanzables)
-    }
-
-    fn instante(&self, hora: Duration) -> SystemTime {
-        self.dia + hora
     }
 }
 
