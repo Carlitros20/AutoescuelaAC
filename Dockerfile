@@ -5,9 +5,10 @@ ENV RUSTUP_HOME=/opt/rust/rustup \
     CARGO_TARGET_DIR=/tmp/target \
     PATH=/opt/rust/cargo/bin:$PATH
 
-RUN tdnf install -y make gcc glibc-devel shadow \
+RUN tdnf install -y make gcc glibc-devel \
     && tdnf clean all \
-    && useradd autoescuela \
+    && echo "autoescuela:x:1000:1000::/nonexistent:/bin/false" >> /etc/passwd \
+    && echo "autoescuela:x:1000:" >> /etc/group \
     && mkdir --parents /opt/rust \
     && chown autoescuela /opt/rust
 

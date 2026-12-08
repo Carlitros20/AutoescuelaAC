@@ -59,7 +59,7 @@ Cada candidata se ha construido en su commit con un `Dockerfile` que instala `ma
 
 Todas pasan el criterio 4. Los tiempos están en segundos; la primera ejecución de los tests es siempre más lenta porque la máquina no tiene nada en caché.
 
-- `photon` ([f8ca968](https://github.com/Carlitros20/AutoescuelaAC/commit/f8ca968)): 340,2 MB. Descarga en 9,8, 4,8 y 5,9; tests en 6,3, 0,75 y 0,78. No trae `useradd` ni `/opt`, y `gcc` no instala las bibliotecas de glibc, así que se instalan `shadow` y `glibc-devel`.
+- `photon` ([f8ca968](https://github.com/Carlitros20/AutoescuelaAC/commit/f8ca968)): 340,2 MB. Descarga en 9,8, 4,8 y 5,9; tests en 6,3, 0,75 y 0,78. No trae `/opt`, y `gcc` no instala las bibliotecas de glibc, así que se instala `glibc-devel`. Tampoco trae `useradd`: se midió instalando `shadow` para tenerlo, y en la imagen final el usuario se crea escribiendo sus líneas en `/etc/passwd` y `/etc/group`, lo que la deja unos 6 MB más pequeña.
 - `ubuntu` ([bd83944](https://github.com/Carlitros20/AutoescuelaAC/commit/bd83944)): 355,6 MB. Descarga en 7,4, 6,8 y 5,9; tests en 5,7, 0,78 y 0,76. Trae el usuario `ubuntu` con UID 1000 en los grupos `sudo` y `adm`, que se borra.
 - `rockylinux` ([fdf6188](https://github.com/Carlitros20/AutoescuelaAC/commit/fdf6188)): 355,7 MB. Descarga en 6,8, 6,4 y 5,7; tests en 6,2, 0,77 y 0,79.
 - `alpine` ([4d4c3a3](https://github.com/Carlitros20/AutoescuelaAC/commit/4d4c3a3)): 356,2 MB. Descarga en 22,8, 22,5 y 10,0; tests en 3,8, 1,47 y 1,48, más lentos porque Rust compila para musl.
