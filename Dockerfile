@@ -7,7 +7,7 @@ ENV RUSTUP_HOME=/opt/rust/rustup \
 
 RUN tdnf install -y make gcc glibc-devel shadow \
     && tdnf clean all \
-    && useradd --create-home autoescuela \
+    && useradd autoescuela \
     && mkdir --parents /opt/rust \
     && chown autoescuela /opt/rust
 
