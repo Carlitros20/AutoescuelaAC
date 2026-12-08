@@ -1,4 +1,3 @@
-use std::collections::HashSet;
 use std::time::{Duration, SystemTime};
 
 use crate::dni::Dni;
@@ -10,7 +9,7 @@ pub enum ErrorMargen {
 }
 
 pub struct Clase {
-    dni_alumno: Dni,
+    pub(crate) dni_alumno: Dni,
     estado: EstadoClase,
 }
 
@@ -36,9 +35,5 @@ impl Clase {
             Ok(margen) if !margen.is_zero() => Ok(margen),
             _ => Err(ErrorMargen::AvisoTardio),
         }
-    }
-
-    pub(crate) fn quitar_su_alumno_de(&self, alumnos: &mut HashSet<Dni>) {
-        alumnos.remove(&self.dni_alumno);
     }
 }
