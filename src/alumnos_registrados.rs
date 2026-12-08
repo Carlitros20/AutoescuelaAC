@@ -53,6 +53,7 @@ mod tests {
     use super::*;
 
     const CABECERA: &str = "nombre,dni,codigo_postal\n";
+    const NOMBRE_Y_DNI: &str = "Lu*** Sá***,52******H";
 
     fn cargar(filas: &str) -> Result<AlumnosRegistrados, ErrorCargaAlumnos> {
         AlumnosRegistrados::desde_csv(&format!("{CABECERA}{filas}"))
@@ -60,23 +61,17 @@ mod tests {
 
     #[test]
     fn una_fila_mal_escrita_da_error() {
-        for (fila, motivo) in [
-            ("Lu*** Sá***,52******H", "le falta el código postal"),
+        for (final_de_fila, motivo) in [
+            ("", "le falta el código postal"),
+            (",1804", "el código postal tiene cuatro cifras"),
+            (",180041", "el código postal tiene seis cifras"),
             (
-                "Lu*** Sá***,52******H,1804",
-                "el código postal tiene cuatro cifras",
-            ),
-            (
-                "Lu*** Sá***,52******H,180041",
-                "el código postal tiene seis cifras",
-            ),
-            (
-                "Lu*** Sá***,52******H,+8004",
+                ",+8004",
                 "el código postal lleva un signo en vez de una cifra",
             ),
         ] {
             assert_eq!(
-                cargar(&format!("{fila}\n")).err(),
+                cargar(&format!("{NOMBRE_Y_DNI}{final_de_fila}\n")).err(),
                 Some(ErrorCargaAlumnos::FilaMalEscrita),
                 "la fila {motivo}"
             );
