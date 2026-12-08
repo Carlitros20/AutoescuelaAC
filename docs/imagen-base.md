@@ -18,7 +18,7 @@ Una imagen se acepta si cumple todos:
 3. Tiene una etiqueta sin número de versión que apunta a la última publicada, para que la imagen se actualice sin tener que cambiar el `Dockerfile`.
 4. Ejecuta los tests con un usuario sin privilegios y con los fuentes en un directorio sin permiso de escritura.
 
-Entre las aceptadas se elige la de menor **coste de uso**: el tamaño de la imagen con todo instalado, que es lo que se descarga cada vez que se usa, y el tiempo que tarda en ejecutar los tests, que incluye compilar porque lo compilado no se guarda junto a los fuentes.
+Entre las aceptadas se elige la de menor **coste de uso**, que es el tamaño de la imagen con todo instalado: es lo que se descarga cada vez que se usa y no cambia de una medida a otra. El tiempo de descarga y el de los tests también se miden, pero no ordenan las imágenes, porque dependen de la red y de la máquina en el momento de medir: la descarga se mide para ver si sigue al tamaño, y los tests se ejecutan para comprobar el criterio 4 en cada candidata.
 
 ## Imágenes encontradas
 
