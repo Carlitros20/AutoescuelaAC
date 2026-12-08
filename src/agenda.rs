@@ -94,6 +94,8 @@ mod tests {
 
     const INICIO_CLASE: Duration = Duration::from_secs(17 * 60 * 60);
     const UN_MINUTO: Duration = Duration::from_secs(60);
+    const ALUMNO_DE_LA_CLASE: &str = "75******N";
+    const NO_REGISTRADO: &str = "99******R";
     const EN_18006: [&str; 1] = ["59******E"];
     const EN_18005_Y_18007_SALVO_QUIEN_CANCELA: [&str; 5] = [
         "63******E",
@@ -118,7 +120,9 @@ mod tests {
 
     fn agenda_con_una_clase() -> Agenda {
         let mut agenda = agenda_con_alumnos();
-        agenda.agregar_clase(INICIO_CLASE, "75******N").unwrap();
+        agenda
+            .agregar_clase(INICIO_CLASE, ALUMNO_DE_LA_CLASE)
+            .unwrap();
         agenda
     }
 
@@ -172,7 +176,7 @@ mod tests {
             ),
         ] {
             assert_eq!(
-                agenda.agregar_clase(hora_inicio, "52******H"),
+                agenda.agregar_clase(hora_inicio, ALUMNO_DE_LA_CLASE),
                 resultado,
                 "la clase {motivo}"
             );
@@ -184,9 +188,9 @@ mod tests {
         let mut agenda = agenda_con_alumnos();
 
         assert_eq!(
-            agenda.agregar_clase(INICIO_CLASE, "99******R"),
+            agenda.agregar_clase(INICIO_CLASE, NO_REGISTRADO),
             Err(ErrorAgregarClase::AlumnoNoRegistrado),
-            "el alumno 99******R no está registrado en la autoescuela"
+            "el alumno {NO_REGISTRADO} no está registrado en la autoescuela"
         );
         assert_eq!(
             agenda.cancelar_y_buscar_sustituto(
@@ -207,7 +211,7 @@ mod tests {
         assert_eq!(
             sustitutos_con_aviso_a_las_y_coche_en_18006(aviso_justo_a_tiempo),
             Ok(&en_18006 | &alumnos(&EN_18005_Y_18007_SALVO_QUIEN_CANCELA)),
-            "con el margen justo para ir a un contiguo se llega a 18006 y a sus contiguos 18005 y 18007, pero no a 18004, y no sale 75******N, que es quien cancela"
+            "con el margen justo para ir a un contiguo se llega a 18006 y a sus contiguos 18005 y 18007, pero no a 18004, y no sale {ALUMNO_DE_LA_CLASE}, que es quien cancela"
         );
         assert_eq!(
             sustitutos_con_aviso_a_las_y_coche_en_18006(aviso_justo_a_tiempo + UN_MINUTO),
