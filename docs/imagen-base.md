@@ -49,7 +49,7 @@ Se han comprobado abriendo un shell en la última versión de cada imagen.
 - `cleanstart/rust` trae la estable, 1.100.1, pero solo tiene gestor de paquetes (`apk`) para instalar `make` en la variante `latest-dev`, que es la que se acepta.
 - De `rust` se aceptan `latest` y `slim`, sobre la última Debian, y `alpine`, sobre la última Alpine. Las de `bookworm` fijan una Debian anterior, la 12.
 - `cimg/rust` y `oraclelinux` no se aceptan: todas sus etiquetas llevan número de versión.
-- Las demás distribuciones tienen etiqueta `latest`, y en su repositorio están `make`, el compilador de C con el que Rust enlaza los tests y `curl` para descargar `rustup`, con el que se instala la estable.
+- Las demás distribuciones tienen etiqueta `latest`, y en su repositorio están `make`, `gcc` y `curl` para descargar `rustup`, con el que se instala la estable. De `gcc` no se usa el compilador de C: Rust enlaza con `rust-lld`, que viene con Rust, y usa el programa `gcc` solo para llamarlo con los ficheros de arranque (`crtbegin.o` y `crtend.o`) y la biblioteca `libgcc`, que son de `gcc`. En `photon` se ha comprobado que los tests pasan sin `ld` ni `as`, que no están instalados, y borrando `cc1`, `cc1plus` y `lto1`, unos 111 MB; pero vienen en el mismo paquete que el programa `gcc`, así que hay que instalarlo entero.
 
 Las que se aceptan aquí se construyen para comprobar el criterio 4 y medir su coste de uso.
 
