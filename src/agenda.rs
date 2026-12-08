@@ -7,7 +7,7 @@ use std::time::{Duration, SystemTime};
 const DURACION_CLASE: Duration = Duration::from_secs(45 * 60);
 
 #[derive(Debug, PartialEq)]
-pub enum ErrorAgregarClase {
+pub enum ErrorCrearAgenda {
     Solapada,
     AlumnoNoRegistrado,
 }
@@ -32,33 +32,36 @@ pub struct Agenda {
 }
 
 impl Agenda {
-    pub fn new(alumnos: AlumnosRegistrados) -> Self {
-        Agenda {
+    pub fn new(
+        alumnos: AlumnosRegistrados,
+        clases: &[(SystemTime, &str)],
+    ) -> Result<Self, ErrorCrearAgenda> {
+        let mut agenda = Agenda {
             clases: BTreeMap::new(),
             alumnos,
             ubicacion_coche: None,
+        };
+        for &(inicio, dni_alumno) in clases {
+            agenda.agendar(inicio, dni_alumno)?;
         }
+        Ok(agenda)
     }
 
     pub fn ubicar_coche(&mut self, codigo_postal: CodigoPostal) {
         self.ubicacion_coche = Some(codigo_postal);
     }
 
-    pub fn agregar_clase(
-        &mut self,
-        inicio: SystemTime,
-        dni_alumno: &str,
-    ) -> Result<(), ErrorAgregarClase> {
+    fn agendar(&mut self, inicio: SystemTime, dni_alumno: &str) -> Result<(), ErrorCrearAgenda> {
         if !self.alumnos.esta_registrado(dni_alumno) {
-            return Err(ErrorAgregarClase::AlumnoNoRegistrado);
+            return Err(ErrorCrearAgenda::AlumnoNoRegistrado);
         }
         let anterior = self.clases.range(..=inicio).next_back();
         if anterior.is_some_and(|(&otra, _)| otra + DURACION_CLASE > inicio) {
-            return Err(ErrorAgregarClase::Solapada);
+            return Err(ErrorCrearAgenda::Solapada);
         }
         let siguiente = self.clases.range(inicio..).next();
         if siguiente.is_some_and(|(&otra, _)| inicio + DURACION_CLASE > otra) {
-            return Err(ErrorAgregarClase::Solapada);
+            return Err(ErrorCrearAgenda::Solapada);
         }
         self.clases
             .insert(inicio, Clase::new(dni_alumno.to_string()));
@@ -113,17 +116,13 @@ mod tests {
         dnis.iter().map(|dni| dni.to_string()).collect()
     }
 
-    fn agenda_con_alumnos() -> Agenda {
+    fn agenda_con(clases: &[(SystemTime, &str)]) -> Result<Agenda, ErrorCrearAgenda> {
         let alumnos = AlumnosRegistrados::desde_csv(include_str!("../datos/alumnos.csv")).unwrap();
-        Agenda::new(alumnos)
+        Agenda::new(alumnos, clases)
     }
 
     fn agenda_con_una_clase() -> Agenda {
-        let mut agenda = agenda_con_alumnos();
-        agenda
-            .agregar_clase(a_las(INICIO_CLASE), ALUMNO_DE_LA_CLASE)
-            .unwrap();
-        agenda
+        agenda_con(&[(a_las(INICIO_CLASE), ALUMNO_DE_LA_CLASE)]).unwrap()
     }
 
     fn agenda_con_el_coche_ubicado() -> Agenda {
@@ -154,57 +153,50 @@ mod tests {
     }
 
     #[test]
-    fn solo_se_agregan_las_clases_que_no_se_pisan_con_otra() {
-        use ErrorAgregarClase::Solapada;
-        let mut agenda = agenda_con_una_clase();
+    fn solo_se_agendan_las_clases_que_no_se_pisan_con_otra() {
+        use ErrorCrearAgenda::Solapada;
 
-        for (hora_inicio, resultado, motivo) in [
+        for (hora_inicio, error, motivo) in [
             (
                 INICIO_CLASE + DURACION_CLASE - UN_MINUTO,
-                Err(Solapada),
+                Some(Solapada),
                 "empieza antes de que acabe la otra",
             ),
             (
                 INICIO_CLASE - DURACION_CLASE + UN_MINUTO,
-                Err(Solapada),
+                Some(Solapada),
                 "acaba después de que empiece la otra",
             ),
-            (INICIO_CLASE, Err(Solapada), "empieza a la vez que la otra"),
+            (INICIO_CLASE, Some(Solapada), "empieza a la vez que la otra"),
             (
                 INICIO_CLASE + DURACION_CLASE,
-                Ok(()),
+                None,
                 "empieza justo cuando acaba la otra",
             ),
             (
                 INICIO_CLASE - DURACION_CLASE,
-                Ok(()),
+                None,
                 "acaba justo cuando empieza la otra",
             ),
         ] {
             assert_eq!(
-                agenda.agregar_clase(a_las(hora_inicio), ALUMNO_DE_LA_CLASE),
-                resultado,
+                agenda_con(&[
+                    (a_las(INICIO_CLASE), ALUMNO_DE_LA_CLASE),
+                    (a_las(hora_inicio), ALUMNO_DE_LA_CLASE),
+                ])
+                .err(),
+                error,
                 "la clase {motivo}"
             );
         }
     }
 
     #[test]
-    fn no_se_puede_agregar_una_clase_de_un_alumno_no_registrado() {
-        let mut agenda = agenda_con_alumnos();
-
+    fn no_se_puede_agendar_una_clase_de_un_alumno_no_registrado() {
         assert_eq!(
-            agenda.agregar_clase(a_las(INICIO_CLASE), NO_REGISTRADO),
-            Err(ErrorAgregarClase::AlumnoNoRegistrado),
+            agenda_con(&[(a_las(INICIO_CLASE), NO_REGISTRADO)]).err(),
+            Some(ErrorCrearAgenda::AlumnoNoRegistrado),
             "el alumno {NO_REGISTRADO} no está registrado en la autoescuela"
-        );
-        assert_eq!(
-            agenda.cancelar_y_buscar_sustituto(
-                a_las(INICIO_CLASE),
-                a_las(INICIO_CLASE - TIEMPO_A_UN_CONTIGUO),
-            ),
-            Err(ErrorBusquedaSustituto::ClaseInexistente),
-            "la clase del alumno no registrado no debería quedarse en la agenda"
         );
     }
 
