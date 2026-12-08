@@ -1,5 +1,5 @@
 use crate::alumnos_registrados::AlumnosRegistrados;
-use crate::clase::{Clase, ErrorMargen};
+use crate::clase::Clase;
 use crate::codigo_postal::CodigoPostal;
 use std::collections::{BTreeMap, HashSet};
 use std::time::{Duration, SystemTime};
@@ -15,14 +15,8 @@ pub enum ErrorCrearAgenda {
 #[derive(Debug, PartialEq)]
 pub enum ErrorBusquedaSustituto {
     ClaseInexistente,
+    AvisoTardio,
     SinUbicacionCoche,
-    Margen(ErrorMargen),
-}
-
-impl From<ErrorMargen> for ErrorBusquedaSustituto {
-    fn from(error: ErrorMargen) -> Self {
-        ErrorBusquedaSustituto::Margen(error)
-    }
 }
 
 pub struct Agenda {
@@ -77,7 +71,9 @@ impl Agenda {
             .clases
             .get_mut(&inicio)
             .ok_or(ErrorBusquedaSustituto::ClaseInexistente)?;
-        let margen = clase.cancelar(aviso, inicio)?;
+        let margen = clase
+            .cancelar(aviso, inicio)
+            .ok_or(ErrorBusquedaSustituto::AvisoTardio)?;
         let coche = self
             .ubicacion_coche
             .as_ref()
@@ -146,7 +142,7 @@ mod tests {
         ] {
             assert_eq!(
                 sustitutos_con_aviso_a_las(hora_aviso),
-                Err(ErrorBusquedaSustituto::Margen(ErrorMargen::AvisoTardio)),
+                Err(ErrorBusquedaSustituto::AvisoTardio),
                 "un aviso {motivo} no debería dejar margen"
             );
         }
