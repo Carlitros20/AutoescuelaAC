@@ -95,6 +95,14 @@ mod tests {
 
     const INICIO_CLASE: Duration = Duration::from_secs(17 * 60 * 60);
     const UN_MINUTO: Duration = Duration::from_secs(60);
+    const EN_18006: [&str; 1] = ["59******E"];
+    const EN_18005_Y_18007_SALVO_QUIEN_CANCELA: [&str; 5] = [
+        "63******E",
+        "49******D",
+        "71******K",
+        "22******W",
+        "25******H",
+    ];
 
     fn codigo_postal(codigo: &str) -> CodigoPostal {
         CodigoPostal::new(codigo).unwrap()
@@ -102,6 +110,10 @@ mod tests {
 
     fn dni(privatizado: &str) -> Dni {
         Dni::privatizado(privatizado).unwrap()
+    }
+
+    fn alumnos(dnis: &[&str]) -> HashSet<Dni> {
+        dnis.iter().map(|privatizado| dni(privatizado)).collect()
     }
 
     fn agenda_con_alumnos() -> Agenda {
@@ -197,22 +209,16 @@ mod tests {
     #[test]
     fn se_sabe_a_que_alumnos_se_llega_con_el_margen_de_la_clase() {
         let aviso_justo_a_tiempo = INICIO_CLASE - TIEMPO_A_UN_CONTIGUO;
+        let en_18006 = alumnos(&EN_18006);
 
         assert_eq!(
             sustitutos_con_aviso_a_las_y_coche_en_18006(aviso_justo_a_tiempo),
-            Ok(HashSet::from([
-                Dni::new(59, 'E'),
-                Dni::new(49, 'D'),
-                Dni::new(63, 'E'),
-                Dni::new(71, 'K'),
-                Dni::new(22, 'W'),
-                Dni::new(25, 'H')
-            ])),
+            Ok(&en_18006 | &alumnos(&EN_18005_Y_18007_SALVO_QUIEN_CANCELA)),
             "con el margen justo para ir a un contiguo se llega a 18006 y a sus contiguos 18005 y 18007, pero no a 18004, y no sale 75******N, que es quien cancela"
         );
         assert_eq!(
             sustitutos_con_aviso_a_las_y_coche_en_18006(aviso_justo_a_tiempo + UN_MINUTO),
-            Ok(HashSet::from([Dni::new(59, 'E')])),
+            Ok(en_18006),
             "con un minuto menos no da tiempo a ir a ningún contiguo, solo se llega a 18006"
         );
     }
