@@ -6,6 +6,7 @@ on:
       - Dockerfile
       - .dockerignore
       - rust-toolchain.toml
+      - README.md
       - .github/workflows/publicar-imagen.yml
   schedule:
     - cron: "0 6 * * 1"
@@ -24,3 +25,9 @@ jobs:
           context: .
           push: true
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/autoescuelaac:latest
+      - uses: peter-evans/dockerhub-description@v5
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          repository: ${{ secrets.DOCKERHUB_USERNAME }}/autoescuelaac
+          enable-url-completion: true
