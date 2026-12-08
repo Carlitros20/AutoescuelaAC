@@ -27,10 +27,9 @@ impl AlumnosRegistrados {
 
     pub(crate) fn alcanzables_desde(
         &self,
-        alumno_en_curso: &str,
+        coche: &CodigoPostal,
         margen: Duration,
     ) -> HashSet<String> {
-        let coche = &self.alumnos[alumno_en_curso];
         self.alumnos
             .iter()
             .filter(|(_, codigo_postal)| {

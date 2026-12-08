@@ -8,7 +8,7 @@ pub struct CodigoPostal {
 }
 
 impl CodigoPostal {
-    pub(crate) fn new(codigo: &str) -> Option<Self> {
+    pub fn new(codigo: &str) -> Option<Self> {
         if codigo.len() != CIFRAS || !codigo.bytes().all(|caracter| caracter.is_ascii_digit()) {
             return None;
         }

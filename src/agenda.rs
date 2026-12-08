@@ -1,5 +1,6 @@
 use crate::alumnos_registrados::AlumnosRegistrados;
 use crate::clase::{Clase, ErrorMargen};
+use crate::codigo_postal::CodigoPostal;
 use std::collections::{BTreeMap, HashSet};
 use std::time::{Duration, SystemTime};
 
@@ -14,7 +15,7 @@ pub enum ErrorAgregarClase {
 #[derive(Debug, PartialEq)]
 pub enum ErrorBusquedaSustituto {
     ClaseInexistente,
-    SinClaseEnCurso,
+    SinUbicacionCoche,
     Margen(ErrorMargen),
 }
 
@@ -27,6 +28,7 @@ impl From<ErrorMargen> for ErrorBusquedaSustituto {
 pub struct Agenda {
     clases: BTreeMap<SystemTime, Clase>,
     alumnos: AlumnosRegistrados,
+    ubicacion_coche: Option<CodigoPostal>,
 }
 
 impl Agenda {
@@ -34,7 +36,12 @@ impl Agenda {
         Agenda {
             clases: BTreeMap::new(),
             alumnos,
+            ubicacion_coche: None,
         }
+    }
+
+    pub fn ubicar_coche(&mut self, codigo_postal: CodigoPostal) {
+        self.ubicacion_coche = Some(codigo_postal);
     }
 
     pub fn agregar_clase(
@@ -63,18 +70,16 @@ impl Agenda {
         inicio: SystemTime,
         aviso: SystemTime,
     ) -> Result<HashSet<String>, ErrorBusquedaSustituto> {
-        let alumno_en_curso = self
-            .clases
-            .range(..inicio)
-            .next_back()
-            .map(|(_, en_curso)| en_curso.dni_alumno.clone());
         let clase = self
             .clases
             .get_mut(&inicio)
             .ok_or(ErrorBusquedaSustituto::ClaseInexistente)?;
         let margen = clase.cancelar(aviso, inicio)?;
-        let alumno_en_curso = alumno_en_curso.ok_or(ErrorBusquedaSustituto::SinClaseEnCurso)?;
-        let mut alcanzables = self.alumnos.alcanzables_desde(&alumno_en_curso, margen);
+        let coche = self
+            .ubicacion_coche
+            .as_ref()
+            .ok_or(ErrorBusquedaSustituto::SinUbicacionCoche)?;
+        let mut alcanzables = self.alumnos.alcanzables_desde(coche, margen);
         alcanzables.remove(&clase.dni_alumno);
         Ok(alcanzables)
     }
@@ -90,8 +95,8 @@ mod tests {
     const UN_MINUTO: Duration = Duration::from_secs(60);
     const ALUMNO_DE_LA_CLASE: &str = "75******N";
     const NO_REGISTRADO: &str = "99******R";
-    const ALUMNO_EN_CURSO: &str = "59******E";
-    const EN_18006: [&str; 1] = [ALUMNO_EN_CURSO];
+    const CODIGO_POSTAL_DEL_COCHE: &str = "18006";
+    const EN_18006: [&str; 1] = ["59******E"];
     const EN_18005_Y_18007_SALVO_QUIEN_CANCELA: [&str; 5] = [
         "63******E",
         "49******D",
@@ -121,18 +126,16 @@ mod tests {
         agenda
     }
 
-    fn agenda_con_una_clase_en_curso() -> Agenda {
+    fn agenda_con_el_coche_ubicado() -> Agenda {
         let mut agenda = agenda_con_una_clase();
-        agenda
-            .agregar_clase(a_las(INICIO_CLASE - DURACION_CLASE), ALUMNO_EN_CURSO)
-            .unwrap();
+        agenda.ubicar_coche(CodigoPostal::new(CODIGO_POSTAL_DEL_COCHE).unwrap());
         agenda
     }
 
     fn sustitutos_con_aviso_a_las(
         hora_aviso: Duration,
     ) -> Result<HashSet<String>, ErrorBusquedaSustituto> {
-        let mut agenda = agenda_con_una_clase_en_curso();
+        let mut agenda = agenda_con_el_coche_ubicado();
         agenda.cancelar_y_buscar_sustituto(a_las(INICIO_CLASE), a_las(hora_aviso))
     }
 
@@ -224,7 +227,7 @@ mod tests {
 
     #[test]
     fn el_margen_se_cuenta_desde_el_primer_aviso_de_cancelacion() {
-        let mut agenda = agenda_con_una_clase_en_curso();
+        let mut agenda = agenda_con_el_coche_ubicado();
         let con_el_primer_aviso = agenda.cancelar_y_buscar_sustituto(
             a_las(INICIO_CLASE),
             a_las(INICIO_CLASE - TIEMPO_A_UN_CONTIGUO),
@@ -238,7 +241,7 @@ mod tests {
     }
 
     #[test]
-    fn sin_una_clase_en_curso_no_se_sabe_donde_esta_el_coche() {
+    fn sin_saber_donde_esta_el_coche_no_se_busca_sustituto() {
         let mut agenda = agenda_con_una_clase();
 
         assert_eq!(
@@ -246,8 +249,8 @@ mod tests {
                 a_las(INICIO_CLASE),
                 a_las(INICIO_CLASE - TIEMPO_A_UN_CONTIGUO),
             ),
-            Err(ErrorBusquedaSustituto::SinClaseEnCurso),
-            "si la clase cancelada es la primera del día, no hay clase en curso desde la que ir a por el sustituto"
+            Err(ErrorBusquedaSustituto::SinUbicacionCoche),
+            "sin la ubicación del coche no se sabe desde dónde ir a por el sustituto"
         );
     }
 }
