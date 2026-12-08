@@ -1,6 +1,5 @@
 use crate::alumnos_registrados::AlumnosRegistrados;
 use crate::clase::{Clase, ErrorMargen};
-use crate::codigo_postal::CodigoPostal;
 use std::collections::{BTreeMap, HashSet};
 use std::time::{Duration, SystemTime};
 
@@ -15,6 +14,7 @@ pub enum ErrorAgregarClase {
 #[derive(Debug, PartialEq)]
 pub enum ErrorBusquedaSustituto {
     ClaseInexistente,
+    SinClaseEnCurso,
     Margen(ErrorMargen),
 }
 
@@ -65,16 +65,21 @@ impl Agenda {
         &mut self,
         hora_inicio: Duration,
         hora_aviso: Duration,
-        codigo_postal_coche: CodigoPostal,
     ) -> Result<HashSet<String>, ErrorBusquedaSustituto> {
         let inicio = self.dia + hora_inicio;
         let aviso = self.dia + hora_aviso;
+        let alumno_en_curso = self
+            .clases
+            .range(..inicio)
+            .next_back()
+            .map(|(_, en_curso)| en_curso.dni_alumno.clone());
         let clase = self
             .clases
             .get_mut(&inicio)
             .ok_or(ErrorBusquedaSustituto::ClaseInexistente)?;
         let margen = clase.cancelar(aviso, inicio)?;
-        let mut alcanzables = self.alumnos.alcanzables_desde(&codigo_postal_coche, margen);
+        let alumno_en_curso = alumno_en_curso.ok_or(ErrorBusquedaSustituto::SinClaseEnCurso)?;
+        let mut alcanzables = self.alumnos.alcanzables_desde(&alumno_en_curso, margen);
         alcanzables.remove(&clase.dni_alumno);
         Ok(alcanzables)
     }
@@ -83,14 +88,15 @@ impl Agenda {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::codigo_postal::{CodigoPostal, TIEMPO_A_UN_CONTIGUO};
+    use crate::codigo_postal::TIEMPO_A_UN_CONTIGUO;
     use std::time::UNIX_EPOCH;
 
     const INICIO_CLASE: Duration = Duration::from_secs(17 * 60 * 60);
     const UN_MINUTO: Duration = Duration::from_secs(60);
     const ALUMNO_DE_LA_CLASE: &str = "75******N";
     const NO_REGISTRADO: &str = "99******R";
-    const EN_18006: [&str; 1] = ["59******E"];
+    const ALUMNO_EN_CURSO: &str = "59******E";
+    const EN_18006: [&str; 1] = [ALUMNO_EN_CURSO];
     const EN_18005_Y_18007_SALVO_QUIEN_CANCELA: [&str; 5] = [
         "63******E",
         "49******D",
@@ -98,10 +104,6 @@ mod tests {
         "22******W",
         "25******H",
     ];
-
-    fn codigo_postal(codigo: &str) -> CodigoPostal {
-        CodigoPostal::new(codigo).unwrap()
-    }
 
     fn alumnos(dnis: &[&str]) -> HashSet<String> {
         dnis.iter().map(|dni| dni.to_string()).collect()
@@ -120,11 +122,19 @@ mod tests {
         agenda
     }
 
-    fn sustitutos_con_aviso_a_las_y_coche_en_18006(
+    fn agenda_con_una_clase_en_curso() -> Agenda {
+        let mut agenda = agenda_con_una_clase();
+        agenda
+            .agregar_clase(INICIO_CLASE - DURACION_CLASE, ALUMNO_EN_CURSO)
+            .unwrap();
+        agenda
+    }
+
+    fn sustitutos_con_aviso_a_las(
         hora_aviso: Duration,
     ) -> Result<HashSet<String>, ErrorBusquedaSustituto> {
-        let mut agenda = agenda_con_una_clase();
-        agenda.cancelar_y_buscar_sustituto(INICIO_CLASE, hora_aviso, codigo_postal("18006"))
+        let mut agenda = agenda_con_una_clase_en_curso();
+        agenda.cancelar_y_buscar_sustituto(INICIO_CLASE, hora_aviso)
     }
 
     #[test]
@@ -134,7 +144,7 @@ mod tests {
             (INICIO_CLASE + UN_MINUTO, "después de que empiece la clase"),
         ] {
             assert_eq!(
-                sustitutos_con_aviso_a_las_y_coche_en_18006(hora_aviso),
+                sustitutos_con_aviso_a_las(hora_aviso),
                 Err(ErrorBusquedaSustituto::Margen(ErrorMargen::AvisoTardio)),
                 "un aviso {motivo} no debería dejar margen"
             );
@@ -187,11 +197,7 @@ mod tests {
             "el alumno {NO_REGISTRADO} no está registrado en la autoescuela"
         );
         assert_eq!(
-            agenda.cancelar_y_buscar_sustituto(
-                INICIO_CLASE,
-                INICIO_CLASE - TIEMPO_A_UN_CONTIGUO,
-                codigo_postal("18007")
-            ),
+            agenda.cancelar_y_buscar_sustituto(INICIO_CLASE, INICIO_CLASE - TIEMPO_A_UN_CONTIGUO),
             Err(ErrorBusquedaSustituto::ClaseInexistente),
             "la clase del alumno no registrado no debería quedarse en la agenda"
         );
@@ -203,12 +209,12 @@ mod tests {
         let en_18006 = alumnos(&EN_18006);
 
         assert_eq!(
-            sustitutos_con_aviso_a_las_y_coche_en_18006(aviso_justo_a_tiempo),
+            sustitutos_con_aviso_a_las(aviso_justo_a_tiempo),
             Ok(&en_18006 | &alumnos(&EN_18005_Y_18007_SALVO_QUIEN_CANCELA)),
             "con el margen justo para ir a un contiguo se llega a 18006 y a sus contiguos 18005 y 18007, pero no a 18004, y no sale {ALUMNO_DE_LA_CLASE}, que es quien cancela"
         );
         assert_eq!(
-            sustitutos_con_aviso_a_las_y_coche_en_18006(aviso_justo_a_tiempo + UN_MINUTO),
+            sustitutos_con_aviso_a_las(aviso_justo_a_tiempo + UN_MINUTO),
             Ok(en_18006),
             "con un minuto menos no da tiempo a ir a ningún contiguo, solo se llega a 18006"
         );
@@ -216,17 +222,25 @@ mod tests {
 
     #[test]
     fn el_margen_se_cuenta_desde_el_primer_aviso_de_cancelacion() {
-        let mut agenda = agenda_con_una_clase();
-        let con_el_primer_aviso = agenda.cancelar_y_buscar_sustituto(
-            INICIO_CLASE,
-            INICIO_CLASE - TIEMPO_A_UN_CONTIGUO,
-            codigo_postal("18006"),
-        );
+        let mut agenda = agenda_con_una_clase_en_curso();
+        let con_el_primer_aviso =
+            agenda.cancelar_y_buscar_sustituto(INICIO_CLASE, INICIO_CLASE - TIEMPO_A_UN_CONTIGUO);
 
         assert_eq!(
-            agenda.cancelar_y_buscar_sustituto(INICIO_CLASE, INICIO_CLASE, codigo_postal("18006")),
+            agenda.cancelar_y_buscar_sustituto(INICIO_CLASE, INICIO_CLASE),
             con_el_primer_aviso,
             "un segundo aviso a la hora de inicio no debería quitar el margen que dejó el primero"
+        );
+    }
+
+    #[test]
+    fn sin_una_clase_en_curso_no_se_sabe_donde_esta_el_coche() {
+        let mut agenda = agenda_con_una_clase();
+
+        assert_eq!(
+            agenda.cancelar_y_buscar_sustituto(INICIO_CLASE, INICIO_CLASE - TIEMPO_A_UN_CONTIGUO),
+            Err(ErrorBusquedaSustituto::SinClaseEnCurso),
+            "si la clase cancelada es la primera del día, no hay clase en curso desde la que ir a por el sustituto"
         );
     }
 }

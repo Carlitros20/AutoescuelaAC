@@ -28,12 +28,13 @@ impl AlumnosRegistrados {
 
     pub(crate) fn alcanzables_desde(
         &self,
-        coche: &CodigoPostal,
+        alumno_en_curso: &str,
         margen: Duration,
     ) -> HashSet<String> {
+        let en_curso = &self.alumnos[alumno_en_curso];
         self.alumnos
             .iter()
-            .filter(|(_, alumno)| alumno.es_alcanzable_desde(coche, margen))
+            .filter(|(_, alumno)| alumno.es_alcanzable_desde(en_curso, margen))
             .map(|(dni, _)| dni.clone())
             .collect()
     }
