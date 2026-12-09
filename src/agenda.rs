@@ -1,18 +1,244 @@
+use crate::alumnos_registrados::AlumnosRegistrados;
 use crate::clase::Clase;
-use crate::ubicacion_coche::UbicacionCoche;
-use std::collections::BTreeMap;
-use std::time::SystemTime;
+use crate::codigo_postal::CodigoPostal;
+use std::collections::{BTreeMap, HashSet};
+use std::time::{Duration, SystemTime};
+
+const DURACION_CLASE: Duration = Duration::from_secs(45 * 60);
+
+#[derive(Debug, PartialEq)]
+pub enum ErrorCrearAgenda {
+    Solapada,
+    AlumnoNoRegistrado,
+}
+
+#[derive(Debug, PartialEq)]
+pub enum ErrorBusquedaSustituto {
+    ClaseInexistente,
+    AvisoTardio,
+    SinUbicacionCoche,
+}
 
 pub struct Agenda {
     clases: BTreeMap<SystemTime, Clase>,
-    ubicacion_coche: Option<UbicacionCoche>,
+    alumnos: AlumnosRegistrados,
+    ubicacion_coche: Option<CodigoPostal>,
 }
 
 impl Agenda {
-    pub fn new() -> Self {
-        Agenda {
+    pub fn new(
+        alumnos: AlumnosRegistrados,
+        clases: &[(SystemTime, &str)],
+    ) -> Result<Self, ErrorCrearAgenda> {
+        let mut agenda = Agenda {
             clases: BTreeMap::new(),
+            alumnos,
             ubicacion_coche: None,
+        };
+        for &(inicio, dni_alumno) in clases {
+            agenda.agendar(inicio, dni_alumno)?;
         }
+        Ok(agenda)
+    }
+
+    pub fn ubicar_coche(&mut self, codigo_postal: CodigoPostal) {
+        self.ubicacion_coche = Some(codigo_postal);
+    }
+
+    fn agendar(&mut self, inicio: SystemTime, dni_alumno: &str) -> Result<(), ErrorCrearAgenda> {
+        if !self.alumnos.esta_registrado(dni_alumno) {
+            return Err(ErrorCrearAgenda::AlumnoNoRegistrado);
+        }
+        let anterior = self.clases.range(..=inicio).next_back();
+        if anterior.is_some_and(|(&otra, _)| otra + DURACION_CLASE > inicio) {
+            return Err(ErrorCrearAgenda::Solapada);
+        }
+        let siguiente = self.clases.range(inicio..).next();
+        if siguiente.is_some_and(|(&otra, _)| inicio + DURACION_CLASE > otra) {
+            return Err(ErrorCrearAgenda::Solapada);
+        }
+        self.clases
+            .insert(inicio, Clase::new(dni_alumno.to_string()));
+        Ok(())
+    }
+
+    pub fn cancelar_y_buscar_sustituto(
+        &mut self,
+        inicio: SystemTime,
+        aviso: SystemTime,
+    ) -> Result<HashSet<String>, ErrorBusquedaSustituto> {
+        let clase = self
+            .clases
+            .get_mut(&inicio)
+            .ok_or(ErrorBusquedaSustituto::ClaseInexistente)?;
+        let margen = clase
+            .cancelar(aviso, inicio)
+            .ok_or(ErrorBusquedaSustituto::AvisoTardio)?;
+        let coche = self
+            .ubicacion_coche
+            .as_ref()
+            .ok_or(ErrorBusquedaSustituto::SinUbicacionCoche)?;
+        let mut alcanzables = self.alumnos.alcanzables_desde(coche, margen);
+        alcanzables.remove(&clase.dni_alumno);
+        Ok(alcanzables)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::codigo_postal::TIEMPO_A_UN_CONTIGUO;
+    use std::time::UNIX_EPOCH;
+
+    const INICIO_CLASE: Duration = Duration::from_secs(17 * 60 * 60);
+    const UN_MINUTO: Duration = Duration::from_secs(60);
+    const ALUMNO_DE_LA_CLASE: &str = "75******N";
+    const NO_REGISTRADO: &str = "99******R";
+    const CODIGO_POSTAL_DEL_COCHE: &str = "18006";
+    const EN_18006: [&str; 1] = ["59******E"];
+    const EN_18005_Y_18007_SALVO_QUIEN_CANCELA: [&str; 5] = [
+        "63******E",
+        "49******D",
+        "71******K",
+        "22******W",
+        "25******H",
+    ];
+
+    fn a_las(hora: Duration) -> SystemTime {
+        UNIX_EPOCH + hora
+    }
+
+    fn alumnos(dnis: &[&str]) -> HashSet<String> {
+        dnis.iter().map(|dni| dni.to_string()).collect()
+    }
+
+    fn agenda_con(clases: &[(SystemTime, &str)]) -> Result<Agenda, ErrorCrearAgenda> {
+        let alumnos = AlumnosRegistrados::desde_csv(include_str!("../datos/alumnos.csv")).unwrap();
+        Agenda::new(alumnos, clases)
+    }
+
+    fn agenda_con_una_clase() -> Agenda {
+        agenda_con(&[(a_las(INICIO_CLASE), ALUMNO_DE_LA_CLASE)]).unwrap()
+    }
+
+    fn agenda_con_el_coche_ubicado() -> Agenda {
+        let mut agenda = agenda_con_una_clase();
+        agenda.ubicar_coche(CodigoPostal::new(CODIGO_POSTAL_DEL_COCHE).unwrap());
+        agenda
+    }
+
+    fn sustitutos_con_aviso_a_las(
+        hora_aviso: Duration,
+    ) -> Result<HashSet<String>, ErrorBusquedaSustituto> {
+        let mut agenda = agenda_con_el_coche_ubicado();
+        agenda.cancelar_y_buscar_sustituto(a_las(INICIO_CLASE), a_las(hora_aviso))
+    }
+
+    #[test]
+    fn un_aviso_a_la_hora_de_inicio_o_despues_no_deja_margen() {
+        for (hora_aviso, motivo) in [
+            (INICIO_CLASE, "a la misma hora en que empieza la clase"),
+            (INICIO_CLASE + UN_MINUTO, "después de que empiece la clase"),
+        ] {
+            assert_eq!(
+                sustitutos_con_aviso_a_las(hora_aviso),
+                Err(ErrorBusquedaSustituto::AvisoTardio),
+                "un aviso {motivo} no debería dejar margen"
+            );
+        }
+    }
+
+    #[test]
+    fn solo_se_agendan_las_clases_que_no_se_pisan_con_otra() {
+        use ErrorCrearAgenda::Solapada;
+
+        for (hora_inicio, error, motivo) in [
+            (
+                INICIO_CLASE + DURACION_CLASE - UN_MINUTO,
+                Some(Solapada),
+                "empieza antes de que acabe la otra",
+            ),
+            (
+                INICIO_CLASE - DURACION_CLASE + UN_MINUTO,
+                Some(Solapada),
+                "acaba después de que empiece la otra",
+            ),
+            (INICIO_CLASE, Some(Solapada), "empieza a la vez que la otra"),
+            (
+                INICIO_CLASE + DURACION_CLASE,
+                None,
+                "empieza justo cuando acaba la otra",
+            ),
+            (
+                INICIO_CLASE - DURACION_CLASE,
+                None,
+                "acaba justo cuando empieza la otra",
+            ),
+        ] {
+            assert_eq!(
+                agenda_con(&[
+                    (a_las(INICIO_CLASE), ALUMNO_DE_LA_CLASE),
+                    (a_las(hora_inicio), ALUMNO_DE_LA_CLASE),
+                ])
+                .err(),
+                error,
+                "la clase {motivo}"
+            );
+        }
+    }
+
+    #[test]
+    fn no_se_puede_agendar_una_clase_de_un_alumno_no_registrado() {
+        assert_eq!(
+            agenda_con(&[(a_las(INICIO_CLASE), NO_REGISTRADO)]).err(),
+            Some(ErrorCrearAgenda::AlumnoNoRegistrado),
+            "el alumno {NO_REGISTRADO} no está registrado en la autoescuela"
+        );
+    }
+
+    #[test]
+    fn se_sabe_a_que_alumnos_se_llega_con_el_margen_de_la_clase() {
+        let aviso_justo_a_tiempo = INICIO_CLASE - TIEMPO_A_UN_CONTIGUO;
+        let en_18006 = alumnos(&EN_18006);
+
+        assert_eq!(
+            sustitutos_con_aviso_a_las(aviso_justo_a_tiempo),
+            Ok(&en_18006 | &alumnos(&EN_18005_Y_18007_SALVO_QUIEN_CANCELA)),
+            "con el margen justo para ir a un contiguo se llega a 18006 y a sus contiguos 18005 y 18007, pero no a 18004, y no sale {ALUMNO_DE_LA_CLASE}, que es quien cancela"
+        );
+        assert_eq!(
+            sustitutos_con_aviso_a_las(aviso_justo_a_tiempo + UN_MINUTO),
+            Ok(en_18006),
+            "con un minuto menos no da tiempo a ir a ningún contiguo, solo se llega a 18006"
+        );
+    }
+
+    #[test]
+    fn el_margen_se_cuenta_desde_el_primer_aviso_de_cancelacion() {
+        let mut agenda = agenda_con_el_coche_ubicado();
+        let con_el_primer_aviso = agenda.cancelar_y_buscar_sustituto(
+            a_las(INICIO_CLASE),
+            a_las(INICIO_CLASE - TIEMPO_A_UN_CONTIGUO),
+        );
+
+        assert_eq!(
+            agenda.cancelar_y_buscar_sustituto(a_las(INICIO_CLASE), a_las(INICIO_CLASE)),
+            con_el_primer_aviso,
+            "un segundo aviso a la hora de inicio no debería quitar el margen que dejó el primero"
+        );
+    }
+
+    #[test]
+    fn sin_saber_donde_esta_el_coche_no_se_busca_sustituto() {
+        let mut agenda = agenda_con_una_clase();
+
+        assert_eq!(
+            agenda.cancelar_y_buscar_sustituto(
+                a_las(INICIO_CLASE),
+                a_las(INICIO_CLASE - TIEMPO_A_UN_CONTIGUO),
+            ),
+            Err(ErrorBusquedaSustituto::SinUbicacionCoche),
+            "sin la ubicación del coche no se sabe desde dónde ir a por el sustituto"
+        );
     }
 }

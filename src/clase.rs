@@ -1,17 +1,29 @@
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
-use crate::dni::Dni;
+use crate::estado_clase::EstadoClase;
 
 pub struct Clase {
-    dni_alumno: Dni,
-    aviso_cancelacion: Option<SystemTime>,
+    pub(crate) dni_alumno: String,
+    estado: EstadoClase,
 }
 
 impl Clase {
-    pub(crate) fn new(dni_alumno: Dni) -> Self {
+    pub(crate) fn new(dni_alumno: String) -> Self {
         Clase {
             dni_alumno,
-            aviso_cancelacion: None,
+            estado: EstadoClase::Activa,
         }
+    }
+
+    pub(crate) fn cancelar(&mut self, aviso: SystemTime, inicio: SystemTime) -> Option<Duration> {
+        let instante_aviso = match self.estado {
+            EstadoClase::Activa => aviso,
+            EstadoClase::Cancelada { instante_aviso } => instante_aviso,
+        };
+        self.estado = EstadoClase::Cancelada { instante_aviso };
+        inicio
+            .duration_since(instante_aviso)
+            .ok()
+            .filter(|margen| !margen.is_zero())
     }
 }
