@@ -1,0 +1,25 @@
+FROM photon:latest
+
+ENV RUSTUP_HOME=/opt/rust/rustup \
+    CARGO_HOME=/opt/rust/cargo \
+    CARGO_TARGET_DIR=/tmp/target \
+    PATH=/opt/rust/cargo/bin:$PATH
+
+RUN tdnf install -y make gcc glibc-devel \
+    && tdnf clean all \
+    && echo "autoescuela:x:1000:1000::/nonexistent:/bin/false" >> /etc/passwd \
+    && echo "autoescuela:x:1000:" >> /etc/group \
+    && mkdir --parents /opt/rust \
+    && chown autoescuela /opt/rust
+
+USER autoescuela
+
+COPY rust-toolchain.toml /opt/rust/
+
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+    | sh -s -- -y --no-modify-path --profile minimal --default-toolchain none \
+    && cd /opt/rust \
+    && rustup toolchain install
+
+WORKDIR /app/test
+ENTRYPOINT ["make", "test"]

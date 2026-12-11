@@ -57,10 +57,23 @@ en un momento distinto y sin estar juntos. Sin un punto de acceso común,
 disponible desde ambos dispositivos en tiempo real, esos dos hechos
 no pueden encontrarse a tiempo dentro del margen disponible.
 
+## Estado del proyecto
+Está resuelta la lógica de negocio de la primera historia de usuario,
+[HU001](https://github.com/Carlitros20/AutoescuelaAC/issues/2): cuando al profesor le
+cancelan una clase, la agenda del día calcula a qué alumnos registrados puede recoger antes de
+que empiece, según el código postal del alumno con el que está dando clase y el margen que
+deja el aviso. Lo hace `Agenda::cancelar_y_buscar_sustituto`, en [src/agenda.rs](src/agenda.rs),
+con los alumnos de [datos/alumnos.csv](datos/alumnos.csv).
+
+Esa lógica tiene tests, que se pasan con `make test` o con el entorno de pruebas publicado en
+Docker Hub, como se explica a continuación. Queda pendiente
+[HU002](https://github.com/Carlitros20/AutoescuelaAC/issues/3), con varias cancelaciones el
+mismo día.
+
 ## Instalación y comprobación
 Hace falta:
-- [rustup](https://rustup.rs). La versión de Rust del proyecto (1.99.0) está fijada en
-  `rust-toolchain.toml`, y rustup la instala sola la primera vez que se usa.
+- [rustup](https://rustup.rs). El proyecto usa la última versión estable de Rust, como
+  indica `rust-toolchain.toml`, y rustup la instala sola la primera vez que se usa.
 - make, que en Ubuntu viene con el paquete `build-essential`, el mismo que Rust necesita
   para enlazar.
 
@@ -80,6 +93,16 @@ make test
 
 Por qué se usan Cargo y make: [gestores de dependencias y de tareas](docs/gestores-dependencias-tareas.md).
 Con qué se escriben y ejecutan los tests: [herramientas de test](docs/herramientas-test.md).
+
+Los tests también se pueden ejecutar sin instalar nada más que Docker, con el entorno de
+pruebas publicado en Docker Hub. Desde el directorio del repositorio:
+
+```sh
+docker run -t -v `pwd`:/app/test carlitros20/autoescuelaac
+```
+
+La orden descarga la imagen si no está, monta el repositorio en `/app/test` y ejecuta
+`make test`. Por qué se ha elegido esa imagen: [imagen base](docs/imagen-base.md).
 
 ## Planificación del proyecto
 El proyecto se ha planificado en historias de usuario, milestones y user
