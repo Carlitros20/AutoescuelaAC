@@ -6,8 +6,9 @@ ENV RUSTUP_HOME=/opt/rust/rustup \
     PATH=/opt/rust/cargo/bin:$PATH
 
 RUN tdnf install -y make gcc glibc-devel shadow \
-    && tdnf clean all \
     && useradd --uid 1000 --user-group --no-create-home --home-dir /nonexistent --shell /bin/false autoescuela \
+    && tdnf remove -y shadow \
+    && tdnf clean all \
     && mkdir --parents /opt/rust \
     && chown autoescuela /opt/rust
 
