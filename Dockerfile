@@ -24,11 +24,7 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
 
 COPY Cargo.toml Cargo.lock Makefile /opt/rust/
 
-RUN cd /opt/rust \
-    && mkdir src \
-    && touch src/lib.rs \
-    && make install \
-    && rm -r src
+RUN cd /opt/rust && make install
 
 WORKDIR /app/test
 ENTRYPOINT ["make", "test"]
