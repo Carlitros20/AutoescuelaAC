@@ -20,5 +20,13 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
     && cd /opt/rust \
     && rustup toolchain install
 
+COPY Cargo.toml Cargo.lock Makefile /opt/rust/
+
+RUN cd /opt/rust \
+    && mkdir src \
+    && touch src/lib.rs \
+    && make install \
+    && rm -r src
+
 WORKDIR /app/test
 ENTRYPOINT ["make", "test"]

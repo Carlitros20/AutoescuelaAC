@@ -6,6 +6,9 @@ on:
       - Dockerfile
       - .dockerignore
       - rust-toolchain.toml
+      - Cargo.toml
+      - Cargo.lock
+      - Makefile
       - README.md
       - .github/workflows/publicar-imagen.yml
   schedule:
