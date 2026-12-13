@@ -11,8 +11,6 @@ on:
       - Makefile
       - README.md
       - .github/workflows/publicar-imagen.yml
-  schedule:
-    - cron: "0 6 * * 1"
 
 jobs:
   publicar:
