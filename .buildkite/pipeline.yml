@@ -1,0 +1,28 @@
+steps:
+  - label: imagen
+    command: docker run -u 1001 -v "$$PWD":/app/test:ro carlitros20/autoescuelaac
+    notify:
+      - github_check:
+          name: imagen
+
+  - label: versiones 1.85
+    env:
+      RUSTUP_TOOLCHAIN: "1.85"
+    command: |
+      curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.85
+      . ~/.cargo/env
+      make test
+    notify:
+      - github_check:
+          name: versiones 1.85
+
+  - label: versiones beta
+    env:
+      RUSTUP_TOOLCHAIN: beta
+    command: |
+      curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain beta
+      . ~/.cargo/env
+      make test
+    notify:
+      - github_check:
+          name: versiones beta

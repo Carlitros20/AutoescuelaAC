@@ -1,0 +1,35 @@
+version: 2.1
+
+jobs:
+  imagen:
+    docker:
+      - image: carlitros20/autoescuelaac
+    steps:
+      - checkout
+      - run: make test
+
+  versiones:
+    parameters:
+      rust:
+        type: string
+    docker:
+      - image: cimg/base:current
+    environment:
+      RUSTUP_TOOLCHAIN: << parameters.rust >>
+    steps:
+      - checkout
+      - run: |
+          curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain << parameters.rust >>
+          . ~/.cargo/env
+          make test
+
+workflows:
+  imagen:
+    jobs:
+      - imagen
+  versiones:
+    jobs:
+      - versiones:
+          matrix:
+            parameters:
+              rust: ["1.85", beta]

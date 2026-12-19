@@ -1,0 +1,29 @@
+workflows:
+  rust-1-85:
+    name: versiones 1.85
+    instance_type: mac_mini_m2
+    max_build_duration: 10
+    environment:
+      vars:
+        RUSTUP_TOOLCHAIN: "1.85"
+    triggering: &push
+      events:
+        - push
+      branch_patterns:
+        - pattern: medir-ci
+          include: true
+    scripts: &tests
+      - |
+        curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain $RUSTUP_TOOLCHAIN
+        . ~/.cargo/env
+        make test
+
+  rust-beta:
+    name: versiones beta
+    instance_type: mac_mini_m2
+    max_build_duration: 10
+    environment:
+      vars:
+        RUSTUP_TOOLCHAIN: beta
+    triggering: *push
+    scripts: *tests
