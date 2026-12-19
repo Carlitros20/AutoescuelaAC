@@ -11,3 +11,43 @@ Un sistema se tiene en cuenta si:
 Entre los que cumplen los tres se elige por el tiempo que pasa desde el push hasta que el resultado está en GitHub, porque hasta entonces no se sabe si el cambio ha roto algo.
 
 Hay dos trabajos: pasar los tests en la imagen del proyecto, que trae la Rust estable, y pasarlos con otras versiones de Rust. Cada uno se ejecuta 10 veces en cada sistema y se queda con el de menor mediana, a la que no le afecta que una ejecución suelta se atasque. Si los dos trabajos los gana el mismo sistema, se queda con el de la imagen, y el de las otras versiones pasa al siguiente.
+
+## Sistemas encontrados
+
+Se han buscado en la categoría [Continuous integration](https://github.com/marketplace?category=continuous-integration&type=apps) de GitHub Marketplace y en [awesome-ci](https://github.com/ligurio/awesome-ci).
+
+Cumplen los criterios:
+
+- [GitHub Actions](https://docs.github.com/en/actions).
+- [CircleCI](https://circleci.com/docs/guides/plans-pricing/credits/), que publica con la Checks API si se [activa su aplicación](https://circleci.com/docs/guides/integration/status-updates/).
+- [Buildkite](https://buildkite.com/pricing/), que publica con la Checks API si se [indica en su configuración](https://buildkite.com/docs/pipelines/configure/notify).
+- [Codemagic](https://docs.codemagic.io/billing/pricing/), solo para las otras versiones de Rust: las máquinas de su plan gratuito son macOS y no pueden usar la imagen.
+
+Se descartan:
+
+- Por el primer criterio, Semaphore y AppVeyor: publican el resultado como *status*, no con la Checks API.
+- Por el segundo, [Travis CI](https://docs.travis-ci.com/user/billing-faq/), [Bitrise](https://bitrise.io/hobby-plan), [Buddy](https://buddy.works/pricing) y [Google Cloud Build](https://docs.cloud.google.com/free/docs/free-cloud-features) piden un medio de pago; [Azure Pipelines](https://learn.microsoft.com/en-us/azure/devops/pipelines/licensing/concurrent-jobs) necesita una suscripción de Azure; [GitLab CI/CD](https://docs.gitlab.com/ci/ci_cd_for_external_repos/github_integration/) y Scrutinizer son de pago para un repositorio de GitHub, y Jenkins o Woodpecker necesitan una máquina propia.
+- Cirrus CI ya no existe.
+
+## Medidas
+
+Los cuatro se han configurado en la rama [`medir-ci`](https://github.com/Carlitros20/AutoescuelaAC/tree/medir-ci) y se han medido a la vez con 10 push, uno cada 5 minutos. El tiempo de las otras versiones es el de la última en terminar. Los calcula [`tiempos.py`](https://github.com/Carlitros20/AutoescuelaAC/blob/medir-ci/tiempos.py) con los datos que guarda GitHub.
+
+Mediana de los tests en la imagen del proyecto:
+
+- CircleCI: 19,5 s
+- Buildkite: 21,5 s
+- GitHub Actions: 24,5 s
+
+Mediana de los tests con otras versiones de Rust:
+
+- CircleCI: 19,5 s
+- GitHub Actions: 19,5 s
+- Buildkite: 24 s
+- Codemagic: 113,5 s
+
+## Elección
+
+CircleCI pasa los tests en la imagen del proyecto, porque es el más rápido en ese trabajo.
+
+GitHub Actions los pasa con las otras versiones de Rust. Ahí empata con CircleCI, que ya se queda con la imagen.
