@@ -51,3 +51,13 @@ Mediana de los tests con otras versiones de Rust:
 CircleCI pasa los tests en la imagen del proyecto, porque es el más rápido en ese trabajo.
 
 GitHub Actions los pasa con las otras versiones de Rust. Ahí empata con CircleCI, que ya se queda con la imagen.
+
+## Versiones de Rust
+
+Los tests se pasan con tres versiones, cada una en un solo sitio:
+
+- La estable, en la imagen. Es con la que se desarrolla, la que pide `rust-toolchain.toml`.
+- La mínima, en GitHub Actions. Es la primera que admite la [edición 2024](https://doc.rust-lang.org/edition-guide/rust-2024/index.html), que es la que usa el proyecto: con la anterior, `cargo` no puede ni leer `Cargo.toml`. Está en `rust-version`, en ese mismo fichero.
+- La beta, en GitHub Actions. Es [la que será la siguiente estable](https://doc.rust-lang.org/book/appendix-07-nightly-rust.html), así que avisa antes de que un cambio de Rust rompa algo.
+
+No se prueba la *nightly*, porque lleva cambios que pueden no llegar nunca a la estable, ni las versiones entre la mínima y la estable, porque Rust [mantiene la compatibilidad](https://blog.rust-lang.org/2014/10/30/Stability/) de una estable a la siguiente. Rust no tiene versiones LTS.
