@@ -1,0 +1,14 @@
+version: 2.1
+
+jobs:
+  imagen:
+    docker:
+      - image: carlitros20/autoescuelaac
+    steps:
+      - checkout
+      - run: make test
+
+workflows:
+  tests:
+    jobs:
+      - imagen
