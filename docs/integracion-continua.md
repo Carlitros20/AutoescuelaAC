@@ -31,7 +31,7 @@ Se descartan:
 
 ## Medidas
 
-Los cuatro se han configurado en la rama [`medir-ci`](https://github.com/Carlitros20/AutoescuelaAC/tree/medir-ci) y se han medido a la vez con 10 push, uno cada 5 minutos. El tiempo de las otras versiones es el de la última en terminar. Los calcula [`tiempos.py`](https://github.com/Carlitros20/AutoescuelaAC/blob/medir-ci/tiempos.py) con los datos que guarda GitHub.
+Los cuatro se han configurado en la rama [`medir-ci`](https://github.com/Carlitros20/AutoescuelaAC/tree/medir-ci) y se han medido a la vez con 10 push, uno cada 5 minutos. El trabajo de las otras versiones se midió con la 1.85 y la beta, y su tiempo es el de la última en terminar. Los tiempos los calcula [`tiempos.py`](https://github.com/Carlitros20/AutoescuelaAC/blob/medir-ci/tiempos.py) con los datos que guarda GitHub.
 
 Mediana de los tests en la imagen del proyecto:
 
@@ -54,10 +54,8 @@ GitHub Actions los pasa con las otras versiones de Rust. Ahí empata con CircleC
 
 ## Versiones de Rust
 
-Los tests se pasan con tres versiones, cada una en un solo sitio:
+Rust solo [da soporte](https://rust-lang.org/policies/security/) a la última estable, a la beta y a la *nightly*, y no tiene versiones LTS. Los tests se pasan con las tres, cada una en un solo sitio:
 
 - La estable, en la imagen. Es con la que se desarrolla, la que pide `rust-toolchain.toml`. Como la imagen se queda con la que había al construirla, CircleCI la actualiza antes de pasar los tests.
-- La mínima, en GitHub Actions. Es la primera que admite la [edición 2024](https://doc.rust-lang.org/edition-guide/rust-2024/index.html), que es la que usa el proyecto: con la anterior, `cargo` no puede ni leer `Cargo.toml`. Está en `rust-version`, en ese mismo fichero.
 - La beta, en GitHub Actions. Es [la que será la siguiente estable](https://doc.rust-lang.org/book/appendix-07-nightly-rust.html), así que avisa antes de que un cambio de Rust rompa algo.
-
-No se prueba la *nightly*, porque lleva cambios que pueden no llegar nunca a la estable, ni las versiones entre la mínima y la estable, porque Rust [mantiene la compatibilidad](https://blog.rust-lang.org/2014/10/30/Stability/) de una estable a la siguiente. Rust no tiene versiones LTS.
+- La *nightly*, en GitHub Actions. Es la versión de desarrollo, que sale cada noche y avisa todavía antes que la beta.
