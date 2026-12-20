@@ -56,7 +56,7 @@ GitHub Actions los pasa con las otras versiones de Rust. Ahí empata con CircleC
 
 Los tests se pasan con tres versiones, cada una en un solo sitio:
 
-- La estable, en la imagen. Es con la que se desarrolla, la que pide `rust-toolchain.toml`.
+- La estable, en la imagen. Es con la que se desarrolla, la que pide `rust-toolchain.toml`. Como la imagen se queda con la que había al construirla, CircleCI la actualiza antes de pasar los tests.
 - La mínima, en GitHub Actions. Es la primera que admite la [edición 2024](https://doc.rust-lang.org/edition-guide/rust-2024/index.html), que es la que usa el proyecto: con la anterior, `cargo` no puede ni leer `Cargo.toml`. Está en `rust-version`, en ese mismo fichero.
 - La beta, en GitHub Actions. Es [la que será la siguiente estable](https://doc.rust-lang.org/book/appendix-07-nightly-rust.html), así que avisa antes de que un cambio de Rust rompa algo.
 

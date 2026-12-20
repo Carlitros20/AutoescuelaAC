@@ -6,6 +6,9 @@ jobs:
       - image: carlitros20/autoescuelaac
     steps:
       - checkout
+      - run:
+          name: Actualizar la Rust estable
+          command: rustup update stable --no-self-update
       - run: make test
 
 workflows:
