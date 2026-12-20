@@ -33,22 +33,22 @@ Se descartan:
 
 Los cuatro se han configurado en la rama [`medir-ci`](https://github.com/Carlitros20/AutoescuelaAC/tree/medir-ci) y se han medido a la vez con 10 push, uno cada 5 minutos. El trabajo de las otras versiones se midió con la 1.85 y la beta, y su tiempo es el de la última en terminar. Los tiempos los calcula [`tiempos.py`](https://github.com/Carlitros20/AutoescuelaAC/blob/medir-ci/tiempos.py) con los datos que guarda GitHub.
 
-Mediana de los tests en la imagen del proyecto:
+Mediana de los tests en la imagen del proyecto, con el menor y el mayor de los tiempos:
 
-- CircleCI: 19,5 s
-- Buildkite: 21,5 s
-- GitHub Actions: 24,5 s
+- CircleCI: 19,5 s (de 7 a 23 s)
+- Buildkite: 21,5 s (de 15 a 22 s)
+- GitHub Actions: 24,5 s (de 20 a 34 s)
 
 Mediana de los tests con otras versiones de Rust:
 
-- CircleCI: 19,5 s
-- GitHub Actions: 19,5 s
-- Buildkite: 24 s
-- Codemagic: 113,5 s
+- CircleCI: 19,5 s (de 16 a 23 s)
+- GitHub Actions: 19,5 s (de 18 a 38 s)
+- Buildkite: 24 s (de 22 a 32 s)
+- Codemagic: 113,5 s (de 83 a 146 s)
 
 ## Elección
 
-CircleCI pasa los tests en la imagen del proyecto, porque es el más rápido en ese trabajo.
+CircleCI pasa los tests en la imagen del proyecto, porque tiene la menor mediana en ese trabajo. La diferencia con Buildkite es de solo 2 s y puede ser casualidad, pero CircleCI usa la imagen directamente como entorno y Buildkite [no la arranca](https://buildkite.com/docs/agent/buildkite-hosted/linux#running-commands-as-a-non-root-user) porque su usuario no es root: hay que lanzarla con `docker run`.
 
 GitHub Actions los pasa con las otras versiones de Rust. Ahí empata con CircleCI, que ya se queda con la imagen.
 
