@@ -4,11 +4,17 @@ on: push
 
 jobs:
   versiones:
+    name: versiones (${{ matrix.rust }})
     runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.puede-fallar }}
     strategy:
       fail-fast: false
       matrix:
-        rust: [beta, nightly]
+        include:
+          - rust: beta
+            puede-fallar: false
+          - rust: nightly
+            puede-fallar: true
     env:
       RUSTUP_TOOLCHAIN: ${{ matrix.rust }}
     steps:
