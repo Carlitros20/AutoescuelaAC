@@ -25,9 +25,9 @@ Cumplen los criterios:
 
 Se descartan:
 
-- Por el primer criterio, Semaphore y AppVeyor: publican el resultado como *status*, no con la Checks API.
-- Por el segundo, [Travis CI](https://docs.travis-ci.com/user/billing-faq/), [Bitrise](https://bitrise.io/hobby-plan), [Buddy](https://buddy.works/pricing) y [Google Cloud Build](https://docs.cloud.google.com/free/docs/free-cloud-features) piden un medio de pago; [Azure Pipelines](https://learn.microsoft.com/en-us/azure/devops/pipelines/licensing/concurrent-jobs) necesita una suscripción de Azure; [GitLab CI/CD](https://docs.gitlab.com/ci/ci_cd_for_external_repos/github_integration/) y Scrutinizer son de pago para un repositorio de GitHub, y Jenkins o Woodpecker necesitan una máquina propia.
-- Cirrus CI ya no existe.
+- Por el primer criterio, Semaphore, AppVeyor y Scrutinizer: publican el resultado como *status* y en su documentación no se ha encontrado cómo hacerlo con la Checks API. Se ha visto en commits de proyectos que usan [Semaphore](https://github.com/confluentinc/librdkafka/commit/26b39a8e371301f550625b14a8d9f4f7be4c38f4) y [AppVeyor](https://github.com/hhblaze/DBreeze/commit/9cf5f3aa9cee34edff1664b6f14ff46b6ed04adc), y [en este repositorio](https://github.com/Carlitros20/AutoescuelaAC/commit/ba7aa460826852eb2eb439e2312007bfe41b4227) con Scrutinizer.
+- Por el segundo, [Travis CI](https://docs.travis-ci.com/user/billing-faq/), [Bitrise](https://bitrise.io/hobby-plan), [Buddy](https://buddy.works/pricing) y [Google Cloud Build](https://docs.cloud.google.com/free/docs/free-cloud-features) piden un medio de pago; [Azure Pipelines](https://learn.microsoft.com/en-us/azure/devops/pipelines/licensing/concurrent-jobs) necesita una suscripción de Azure; [GitLab CI/CD](https://docs.gitlab.com/ci/ci_cd_for_external_repos/github_integration/) es de pago para un repositorio de GitHub, y [Jenkins](https://www.jenkins.io/doc/book/installing/) o [Woodpecker](https://woodpecker-ci.org/docs/administration/general) necesitan una máquina propia.
+- [Cirrus CI](https://cirruslabs.org/) cerró en junio de 2026.
 
 ## Medidas
 
