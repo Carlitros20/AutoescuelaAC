@@ -1,0 +1,20 @@
+build:
+  nodes:
+    imagen:
+      environment:
+        docker: true
+      commands:
+        - checkout-code ~/build
+        - docker run -u 1001 -v ~/build:/app/test:ro carlitros20/autoescuelaac
+
+    versiones-1.85:
+      commands:
+        - checkout-code ~/build
+        - curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.85
+        - cd ~/build && . ~/.cargo/env && RUSTUP_TOOLCHAIN=1.85 make test
+
+    versiones-beta:
+      commands:
+        - checkout-code ~/build
+        - curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain beta
+        - cd ~/build && . ~/.cargo/env && RUSTUP_TOOLCHAIN=beta make test
