@@ -3,6 +3,7 @@ use crate::clase::Clase;
 use crate::codigo_postal::CodigoPostal;
 use std::collections::{BTreeMap, HashSet};
 use std::time::{Duration, SystemTime};
+use tracing::{Dispatch, dispatcher, info, warn};
 
 const DURACION_CLASE: Duration = Duration::from_secs(45 * 60);
 
@@ -23,22 +24,30 @@ pub struct Agenda {
     clases: BTreeMap<SystemTime, Clase>,
     alumnos: AlumnosRegistrados,
     ubicacion_coche: Option<CodigoPostal>,
+    registro: Dispatch,
 }
 
 impl Agenda {
     pub fn new(
         alumnos: AlumnosRegistrados,
         clases: &[(SystemTime, &str)],
+        registro: Dispatch,
     ) -> Result<Self, ErrorCrearAgenda> {
         let mut agenda = Agenda {
             clases: BTreeMap::new(),
             alumnos,
             ubicacion_coche: None,
+            registro: registro.clone(),
         };
-        for &(inicio, dni_alumno) in clases {
-            agenda.agendar(inicio, dni_alumno)?;
-        }
-        Ok(agenda)
+        dispatcher::with_default(&registro, || {
+            for &(inicio, dni_alumno) in clases {
+                agenda.agendar(inicio, dni_alumno).inspect_err(|error| {
+                    warn!(?error, ?inicio, dni_alumno, "no se puede agendar la clase")
+                })?;
+            }
+            info!(clases = clases.len(), "agenda creada");
+            Ok(agenda)
+        })
     }
 
     pub fn ubicar_coche(&mut self, codigo_postal: CodigoPostal) {
@@ -67,6 +76,18 @@ impl Agenda {
         inicio: SystemTime,
         aviso: SystemTime,
     ) -> Result<HashSet<String>, ErrorBusquedaSustituto> {
+        let registro = self.registro.clone();
+        dispatcher::with_default(&registro, || {
+            self.buscar_sustituto(inicio, aviso)
+                .inspect_err(|error| warn!(?error, ?inicio, ?aviso, "no se puede buscar sustituto"))
+        })
+    }
+
+    fn buscar_sustituto(
+        &mut self,
+        inicio: SystemTime,
+        aviso: SystemTime,
+    ) -> Result<HashSet<String>, ErrorBusquedaSustituto> {
         let clase = self
             .clases
             .get_mut(&inicio)
@@ -80,6 +101,11 @@ impl Agenda {
             .ok_or(ErrorBusquedaSustituto::SinUbicacionCoche)?;
         let mut alcanzables = self.alumnos.alcanzables_desde(coche, margen);
         alcanzables.remove(&clase.dni_alumno);
+        info!(
+            margen_minutos = margen.as_secs() / 60,
+            alcanzables = alcanzables.len(),
+            "sustitutos encontrados"
+        );
         Ok(alcanzables)
     }
 }
@@ -88,6 +114,7 @@ impl Agenda {
 mod tests {
     use super::*;
     use crate::codigo_postal::TIEMPO_A_UN_CONTIGUO;
+    use crate::registro_capturado::RegistroCapturado;
     use std::time::UNIX_EPOCH;
 
     const INICIO_CLASE: Duration = Duration::from_secs(17 * 60 * 60);
@@ -113,8 +140,17 @@ mod tests {
     }
 
     fn agenda_con(clases: &[(SystemTime, &str)]) -> Result<Agenda, ErrorCrearAgenda> {
-        let alumnos = AlumnosRegistrados::desde_csv(include_str!("../datos/alumnos.csv")).unwrap();
-        Agenda::new(alumnos, clases)
+        agenda_registrada_con(clases, Dispatch::none())
+    }
+
+    fn agenda_registrada_con(
+        clases: &[(SystemTime, &str)],
+        registro: Dispatch,
+    ) -> Result<Agenda, ErrorCrearAgenda> {
+        let alumnos =
+            AlumnosRegistrados::desde_csv(include_str!("../datos/alumnos.csv"), &Dispatch::none())
+                .unwrap();
+        Agenda::new(alumnos, clases, registro)
     }
 
     fn agenda_con_una_clase() -> Agenda {
@@ -132,6 +168,50 @@ mod tests {
     ) -> Result<HashSet<String>, ErrorBusquedaSustituto> {
         let mut agenda = agenda_con_el_coche_ubicado();
         agenda.cancelar_y_buscar_sustituto(a_las(INICIO_CLASE), a_las(hora_aviso))
+    }
+
+    fn agenda_registrada_en(registro: &RegistroCapturado) -> Agenda {
+        agenda_registrada_con(
+            &[(a_las(INICIO_CLASE), ALUMNO_DE_LA_CLASE)],
+            registro.dispatch(),
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn queda_registrado_por_que_no_se_busca_sustituto() {
+        let registro = RegistroCapturado::default();
+        let mut agenda = agenda_registrada_en(&registro);
+
+        let _ = agenda.cancelar_y_buscar_sustituto(
+            a_las(INICIO_CLASE),
+            a_las(INICIO_CLASE - TIEMPO_A_UN_CONTIGUO),
+        );
+
+        assert!(
+            registro.texto().contains("WARN") && registro.texto().contains("SinUbicacionCoche"),
+            "debería quedar un aviso de que no se sabe dónde está el coche: {}",
+            registro.texto()
+        );
+    }
+
+    #[test]
+    fn queda_registrado_con_que_margen_y_a_cuantos_alumnos_se_llega() {
+        let registro = RegistroCapturado::default();
+        let mut agenda = agenda_registrada_en(&registro);
+        agenda.ubicar_coche(CodigoPostal::new(CODIGO_POSTAL_DEL_COCHE).unwrap());
+
+        let _ = agenda.cancelar_y_buscar_sustituto(
+            a_las(INICIO_CLASE),
+            a_las(INICIO_CLASE - TIEMPO_A_UN_CONTIGUO),
+        );
+
+        assert!(
+            registro.texto().contains("margen_minutos=10")
+                && registro.texto().contains("alcanzables=6"),
+            "con 10 minutos de margen se llega a los 6 alumnos de 18005, 18006 y 18007: {}",
+            registro.texto()
+        );
     }
 
     #[test]
