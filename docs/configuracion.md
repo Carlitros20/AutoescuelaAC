@@ -47,3 +47,26 @@ Un cliente se tiene en cuenta si:
 2. Compila con la estable, la beta y la *nightly*.
 
 Entre los que los cumplen se elige el que menos tiempo añade a pasar los tests en la imagen, medido igual que con el registro de actividad, y con él su servidor. Si el menor y el mayor tiempo de dos se solapan, se elige el que añade menos *crates*.
+
+### Clientes encontrados
+
+Cumplen los criterios zookeeper-client, zookeeper-async y tokio-zookeeper, los tres de ZooKeeper. Son asíncronos, así que se usan con [tokio](https://docs.rs/tokio) y su [`timeout`](https://docs.rs/tokio/latest/tokio/time/fn.timeout.html): contra una dirección que no contesta, los tres dejan de esperar al segundo.
+
+Se descartan por el segundo criterio:
+
+- [etcd-client](https://docs.rs/etcd-client) y [etcd-rs](https://docs.rs/etcd-rs), de etcd, porque necesitan [`protoc`](https://docs.rs/prost-build/latest/prost_build/#sourcing-protoc) para compilar, y no está en la imagen.
+- [rs-consul](https://docs.rs/rs-consul), de Consul, porque compila código en ensamblador y la imagen no tiene ensamblador. [consulrs](https://docs.rs/consulrs), [consul](https://docs.rs/consul) y [consul-rs](https://docs.rs/consul-rs) necesitan OpenSSL, que tampoco está.
+- [zookeeper](https://docs.rs/zookeeper), que no compila con la beta ni con la *nightly*.
+
+### Medidas
+
+Tiempo de pasar los tests en la imagen, con la mediana y el menor y el mayor, medido igual que con el registro de actividad:
+
+- Sin ninguno: 4,4 s (de 4,0 a 5,2 s).
+- tokio-zookeeper: 8,7 s (de 7,5 a 9,5 s), con 79 *crates* en `Cargo.lock`.
+- zookeeper-async: 10,9 s (de 9,6 a 15,4 s), con 94 *crates*.
+- zookeeper-client: 12,5 s (de 11,5 a 18,6 s), con 138 *crates*.
+
+### Elección
+
+Se elige ZooKeeper con tokio-zookeeper, que es el que menos tarda y no se solapa con los demás.
