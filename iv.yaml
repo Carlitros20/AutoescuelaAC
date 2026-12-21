@@ -5,3 +5,4 @@ automatizar:
   orden: make
 test: src/agenda.rs
 CI: .circleci/config.yml
+configuracion: src/configuracion.rs
