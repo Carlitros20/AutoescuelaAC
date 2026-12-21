@@ -1,9 +1,9 @@
 use crate::alumnos_registrados::AlumnosRegistrados;
 use crate::clase::Clase;
 use crate::codigo_postal::CodigoPostal;
+use slog::{Logger, info, warn};
 use std::collections::{BTreeMap, HashSet};
 use std::time::{Duration, SystemTime};
-use tracing::{Dispatch, dispatcher, info, warn};
 
 const DURACION_CLASE: Duration = Duration::from_secs(45 * 60);
 
@@ -24,30 +24,29 @@ pub struct Agenda {
     clases: BTreeMap<SystemTime, Clase>,
     alumnos: AlumnosRegistrados,
     ubicacion_coche: Option<CodigoPostal>,
-    registro: Dispatch,
+    registro: Logger,
 }
 
 impl Agenda {
     pub fn new(
         alumnos: AlumnosRegistrados,
         clases: &[(SystemTime, &str)],
-        registro: Dispatch,
+        registro: Logger,
     ) -> Result<Self, ErrorCrearAgenda> {
         let mut agenda = Agenda {
             clases: BTreeMap::new(),
             alumnos,
             ubicacion_coche: None,
-            registro: registro.clone(),
+            registro,
         };
-        dispatcher::with_default(&registro, || {
-            for &(inicio, dni_alumno) in clases {
-                agenda.agendar(inicio, dni_alumno).inspect_err(|error| {
-                    warn!(?error, ?inicio, dni_alumno, "no se puede agendar la clase")
-                })?;
-            }
-            info!(clases = clases.len(), "agenda creada");
-            Ok(agenda)
-        })
+        for &(inicio, dni_alumno) in clases {
+            agenda.agendar(inicio, dni_alumno).inspect_err(|error| {
+                warn!(agenda.registro, "no se puede agendar la clase";
+                    "error" => ?error, "inicio" => ?inicio, "dni_alumno" => dni_alumno)
+            })?;
+        }
+        info!(agenda.registro, "agenda creada"; "clases" => clases.len());
+        Ok(agenda)
     }
 
     pub fn ubicar_coche(&mut self, codigo_postal: CodigoPostal) {
@@ -76,10 +75,9 @@ impl Agenda {
         inicio: SystemTime,
         aviso: SystemTime,
     ) -> Result<HashSet<String>, ErrorBusquedaSustituto> {
-        let registro = self.registro.clone();
-        dispatcher::with_default(&registro, || {
-            self.buscar_sustituto(inicio, aviso)
-                .inspect_err(|error| warn!(?error, ?inicio, ?aviso, "no se puede buscar sustituto"))
+        self.buscar_sustituto(inicio, aviso).inspect_err(|error| {
+            warn!(self.registro, "no se puede buscar sustituto";
+                "error" => ?error, "inicio" => ?inicio, "aviso" => ?aviso)
         })
     }
 
@@ -101,11 +99,8 @@ impl Agenda {
             .ok_or(ErrorBusquedaSustituto::SinUbicacionCoche)?;
         let mut alcanzables = self.alumnos.alcanzables_desde(coche, margen);
         alcanzables.remove(&clase.dni_alumno);
-        info!(
-            margen_minutos = margen.as_secs() / 60,
-            alcanzables = alcanzables.len(),
-            "sustitutos encontrados"
-        );
+        info!(self.registro, "sustitutos encontrados";
+            "margen_minutos" => margen.as_secs() / 60, "alcanzables" => alcanzables.len());
         Ok(alcanzables)
     }
 }
@@ -114,7 +109,7 @@ impl Agenda {
 mod tests {
     use super::*;
     use crate::codigo_postal::TIEMPO_A_UN_CONTIGUO;
-    use crate::registro_capturado::RegistroCapturado;
+    use crate::registro_capturado::{RegistroCapturado, registro_que_no_escribe};
     use std::time::UNIX_EPOCH;
 
     const INICIO_CLASE: Duration = Duration::from_secs(17 * 60 * 60);
@@ -140,16 +135,18 @@ mod tests {
     }
 
     fn agenda_con(clases: &[(SystemTime, &str)]) -> Result<Agenda, ErrorCrearAgenda> {
-        agenda_registrada_con(clases, Dispatch::none())
+        agenda_registrada_con(clases, registro_que_no_escribe())
     }
 
     fn agenda_registrada_con(
         clases: &[(SystemTime, &str)],
-        registro: Dispatch,
+        registro: Logger,
     ) -> Result<Agenda, ErrorCrearAgenda> {
-        let alumnos =
-            AlumnosRegistrados::desde_csv(include_str!("../datos/alumnos.csv"), &Dispatch::none())
-                .unwrap();
+        let alumnos = AlumnosRegistrados::desde_csv(
+            include_str!("../datos/alumnos.csv"),
+            &registro_que_no_escribe(),
+        )
+        .unwrap();
         Agenda::new(alumnos, clases, registro)
     }
 
@@ -173,7 +170,7 @@ mod tests {
     fn agenda_registrada_en(registro: &RegistroCapturado) -> Agenda {
         agenda_registrada_con(
             &[(a_las(INICIO_CLASE), ALUMNO_DE_LA_CLASE)],
-            registro.dispatch(),
+            registro.logger(),
         )
         .unwrap()
     }

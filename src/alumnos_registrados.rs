@@ -1,7 +1,7 @@
 use crate::codigo_postal::CodigoPostal;
+use slog::{Logger, info, warn};
 use std::collections::{HashMap, HashSet};
 use std::time::Duration;
-use tracing::{Dispatch, dispatcher, info, warn};
 
 #[derive(Debug, PartialEq)]
 pub enum ErrorCargaAlumnos {
@@ -13,19 +13,17 @@ pub struct AlumnosRegistrados {
 }
 
 impl AlumnosRegistrados {
-    pub fn desde_csv(contenido: &str, registro: &Dispatch) -> Result<Self, ErrorCargaAlumnos> {
-        dispatcher::with_default(registro, || {
-            let mut alumnos = HashMap::new();
-            for (numero, fila) in contenido.lines().enumerate().skip(1) {
-                let (dni, codigo_postal) = leer_fila(fila).ok_or_else(|| {
-                    warn!(fila = numero + 1, "fila mal escrita en el CSV de alumnos");
-                    ErrorCargaAlumnos::FilaMalEscrita
-                })?;
-                alumnos.insert(dni, codigo_postal);
-            }
-            info!(alumnos = alumnos.len(), "alumnos cargados");
-            Ok(AlumnosRegistrados { alumnos })
-        })
+    pub fn desde_csv(contenido: &str, registro: &Logger) -> Result<Self, ErrorCargaAlumnos> {
+        let mut alumnos = HashMap::new();
+        for (numero, fila) in contenido.lines().enumerate().skip(1) {
+            let (dni, codigo_postal) = leer_fila(fila).ok_or_else(|| {
+                warn!(registro, "fila mal escrita en el CSV de alumnos"; "fila" => numero + 1);
+                ErrorCargaAlumnos::FilaMalEscrita
+            })?;
+            alumnos.insert(dni, codigo_postal);
+        }
+        info!(registro, "alumnos cargados"; "alumnos" => alumnos.len());
+        Ok(AlumnosRegistrados { alumnos })
     }
 
     pub(crate) fn esta_registrado(&self, dni: &str) -> bool {
@@ -59,13 +57,13 @@ fn leer_fila(fila: &str) -> Option<(String, CodigoPostal)> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::registro_capturado::RegistroCapturado;
+    use crate::registro_capturado::{RegistroCapturado, registro_que_no_escribe};
 
     const CABECERA: &str = "nombre,dni,codigo_postal\n";
     const NOMBRE_Y_DNI: &str = "Lu*** Sá***,52******H";
 
     fn cargar(filas: &str) -> Result<AlumnosRegistrados, ErrorCargaAlumnos> {
-        AlumnosRegistrados::desde_csv(&format!("{CABECERA}{filas}"), &Dispatch::none())
+        AlumnosRegistrados::desde_csv(&format!("{CABECERA}{filas}"), &registro_que_no_escribe())
     }
 
     #[test]
@@ -74,7 +72,7 @@ mod tests {
 
         let _ = AlumnosRegistrados::desde_csv(
             &format!("{CABECERA}{NOMBRE_Y_DNI},18004\n{NOMBRE_Y_DNI},1804\n"),
-            &registro.dispatch(),
+            &registro.logger(),
         );
 
         assert!(

@@ -1,36 +1,43 @@
-use std::io::{Result, Write};
+use slog::{Discard, Drain, KV, Key, Level, Logger, Never, OwnedKVList, Record, Serializer, o};
+use std::fmt::Arguments;
 use std::sync::{Arc, Mutex};
-use tracing::{Dispatch, Level};
+
+pub(crate) fn registro_que_no_escribe() -> Logger {
+    Logger::root(Discard, o!())
+}
 
 #[derive(Clone, Default)]
 pub(crate) struct RegistroCapturado {
-    texto: Arc<Mutex<Vec<u8>>>,
+    lineas: Arc<Mutex<Vec<String>>>,
 }
 
 impl RegistroCapturado {
-    pub(crate) fn dispatch(&self) -> Dispatch {
-        let escritor = self.clone();
-        Dispatch::new(
-            tracing_subscriber::fmt()
-                .with_max_level(Level::INFO)
-                .with_ansi(false)
-                .with_writer(move || escritor.clone())
-                .finish(),
-        )
+    pub(crate) fn logger(&self) -> Logger {
+        Logger::root(self.clone().filter_level(Level::Info).fuse(), o!())
     }
 
     pub(crate) fn texto(&self) -> String {
-        String::from_utf8_lossy(&self.texto.lock().unwrap()).into_owned()
+        self.lineas.lock().unwrap().join("\n")
     }
 }
 
-impl Write for RegistroCapturado {
-    fn write(&mut self, bytes: &[u8]) -> Result<usize> {
-        self.texto.lock().unwrap().extend_from_slice(bytes);
-        Ok(bytes.len())
-    }
+impl Drain for RegistroCapturado {
+    type Ok = ();
+    type Err = Never;
 
-    fn flush(&mut self) -> Result<()> {
+    fn log(&self, record: &Record, _: &OwnedKVList) -> Result<(), Never> {
+        let mut linea = format!("{} {}", record.level().as_short_str(), record.msg());
+        let _ = record.kv().serialize(record, &mut Campos(&mut linea));
+        self.lineas.lock().unwrap().push(linea);
+        Ok(())
+    }
+}
+
+struct Campos<'a>(&'a mut String);
+
+impl Serializer for Campos<'_> {
+    fn emit_arguments(&mut self, clave: Key, valor: &Arguments) -> slog::Result {
+        self.0.push_str(&format!(" {clave}={valor}"));
         Ok(())
     }
 }
