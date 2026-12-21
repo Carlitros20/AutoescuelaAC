@@ -14,3 +14,19 @@ Una biblioteca se tiene en cuenta si:
 2. Compila con la estable, la beta y la *nightly*, que son las versiones de Rust con las que se pasan los tests.
 
 Entre las que los cumplen se elige la que menos tiempo añade a pasar los tests en la imagen del proyecto, medido igual que con el registro de actividad. La biblioteca estándar no añade nada. Si el menor y el mayor tiempo de dos se solapan, se elige la que añade menos *crates* a `Cargo.lock`.
+
+## Bibliotecas encontradas
+
+Cumplen los criterios:
+
+- La biblioteca estándar, con [`std::env::var`](https://doc.rust-lang.org/std/env/fn.var.html). Es una función, así que se le puede pasar a la configuración, y un test le pasa otra que da sus propias variables.
+- [config](https://docs.rs/config), con [`Environment::source`](https://docs.rs/config/latest/config/struct.Environment.html#method.source).
+- [envy](https://docs.rs/envy), con [`from_iter`](https://docs.rs/envy/latest/envy/fn.from_iter.html).
+- [envconfig](https://docs.rs/envconfig), con [`init_from_hashmap`](https://docs.rs/envconfig/latest/envconfig/trait.Envconfig.html#tymethod.init_from_hashmap).
+- [conf](https://docs.rs/conf), con [`ConfBuilder::env`](https://docs.rs/conf/latest/conf/struct.ConfBuilder.html#method.env).
+
+Se descartan por el primer criterio [figment](https://docs.rs/figment), [twelf](https://docs.rs/twelf) y [environs](https://docs.rs/environs): solo leen las variables del proceso, y para probarlas hay que cambiarlas.
+
+## Elección
+
+Se elige la biblioteca estándar. No añade nada que compilar, así que ninguna de las demás puede tardar menos, y si alguna empatara, añade menos *crates*. Por eso no hace falta medirlas.
