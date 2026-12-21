@@ -20,13 +20,13 @@ Se ejecuta 10 veces la imagen con cada biblioteca y 10 sin ninguna. Si el menor 
 Cumplen los criterios:
 
 - [slog](https://docs.rs/slog), que escribe en la terminal con [slog-term](https://docs.rs/slog-term).
-- [tracing](https://docs.rs/tracing), que escribe en la terminal con [tracing-subscriber](https://docs.rs/tracing-subscriber).
 - [logkit](https://docs.rs/logkit).
 
 Se descartan por el primer criterio:
 
 - [log](https://docs.rs/log) y las que escriben a través de él: env_logger, fern, log4rs, simplelog, flexi_logger, structured-logger, captains-log, simple-log, femme, pretty_env_logger y loggerv. Sus macros aceptan un registro concreto, pero solo escriben si el mensaje llega al [nivel global](https://docs.rs/log/latest/log/fn.max_level.html), que es el mismo para todos los tests.
 - [paris](https://docs.rs/paris), porque no tiene niveles.
+- [tracing](https://docs.rs/tracing). Cada sitio del código que escribe un mensaje [guarda](https://docs.rs/tracing-core/latest/tracing_core/callsite/index.html#performing-static-filtering), para todo el programa, si le interesa a algún registro de los que están activos. Si un test con un registro que no escribe nada pasa el primero por un mensaje, puede quedar marcado como que no interesa, y los tests que se pasan a la vez se quedan sin él. Con tracing ya añadido al proyecto, los tests fallaron 46 de 200 veces.
 
 ## Medidas
 
@@ -37,6 +37,8 @@ Se ha añadido cada biblioteca con `cargo add` a una copia del proyecto, se ha c
 - slog: 4,2 s (de 3,9 a 4,5 s), con 55 *crates*.
 - logkit: 7,8 s (de 7,3 a 8,0 s), con 82 *crates*.
 
+tracing se midió antes de ver que no cumple el primer criterio.
+
 ## Elección
 
-tracing y slog empatan, porque sus tiempos se solapan. Se elige tracing, que añade menos *crates*.
+Se elige slog, que tarda casi la mitad que logkit.
