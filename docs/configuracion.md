@@ -30,3 +30,20 @@ Se descartan por el primer criterio [figment](https://docs.rs/figment), [twelf](
 ## Elección
 
 Se elige la biblioteca estándar. No añade nada que compilar, así que ninguna de las demás puede tardar menos, y si alguna empatara, añade menos *crates*. Por eso no hace falta medirlas.
+
+## Servidor de configuración
+
+Con varias copias de la aplicación, el nivel se guarda en un servidor de configuración, para cambiarlo en un solo sitio. Su dirección se lee del entorno, y si no contesta, el nivel se lee del entorno como hasta ahora.
+
+### Búsqueda
+
+Se parte de los servidores que nombra el [tema de microservicios](https://github.com/JJ/IV/blob/master/documentos/temas/Microservicios.md#configuración-externa) de la asignatura: etcd, ZooKeeper y Consul. Sus clientes se buscan en crates.io por el nombre de cada uno.
+
+### Criterios
+
+Un cliente se tiene en cuenta si:
+
+1. Puede leer un valor con un tiempo máximo de espera. Si el servidor no contesta, la aplicación tiene que seguir con el nivel del entorno sin quedarse parada, y en CircleCI no hay servidor.
+2. Compila con la estable, la beta y la *nightly*.
+
+Entre los que los cumplen se elige el que menos tiempo añade a pasar los tests en la imagen, medido igual que con el registro de actividad, y con él su servidor. Si el menor y el mayor tiempo de dos se solapan, se elige el que añade menos *crates*.
