@@ -1,0 +1,19 @@
+version: 2.1
+
+jobs:
+  imagen:
+    docker:
+      - image: carlitros20/autoescuelaac
+    steps:
+      - checkout
+      - run:
+          name: Actualizar la Rust estable
+          command: |
+            rustup toolchain uninstall stable
+            rustup toolchain install --profile minimal
+      - run: make test
+
+workflows:
+  tests:
+    jobs:
+      - imagen

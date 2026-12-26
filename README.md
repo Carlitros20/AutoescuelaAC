@@ -104,6 +104,10 @@ docker run -t -v `pwd`:/app/test carlitros20/autoescuelaac
 La orden descarga la imagen si no está, monta el repositorio en `/app/test` y ejecuta
 `make test`. Por qué se ha elegido esa imagen: [imagen base](docs/imagen-base.md).
 
+Con cada push, CircleCI pasa los tests en esa imagen y GitHub Actions, con las versiones beta
+y *nightly* de Rust. Por qué se usan esos sistemas y esas versiones:
+[integración continua](docs/integracion-continua.md).
+
 ## Planificación del proyecto
 El proyecto se ha planificado en historias de usuario, milestones y user
 journeys, siguiendo el objetivo 1 de la asignatura:
