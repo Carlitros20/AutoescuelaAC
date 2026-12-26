@@ -58,7 +58,7 @@ Buildkite los pasa con la versión mínima. Es el siguiente más rápido con las
 
 Rust solo [da soporte](https://rust-lang.org/policies/security/) a la última estable, a la beta y a la *nightly*, y no tiene versiones LTS. Los tests se pasan con las tres y con la mínima que necesita el proyecto, cada una en un solo sitio:
 
-- La mínima, en Buildkite, que la lee de `rust-version` en `Cargo.toml`. Es la primera que admite la [edición 2024](https://doc.rust-lang.org/edition-guide/rust-2024/), la que usa el proyecto. Ya no tiene soporte, pero probarla avisa si un cambio usa algo que esa versión no tiene.
+- La mínima, en Buildkite, que la lee de `rust-version` en `Cargo.toml`. Es la primera que admite [`time`](https://crates.io/crates/time/0.3.55), una dependencia de slog-term. Ya no tiene soporte, pero probarla avisa si un cambio usa algo que esa versión no tiene.
 - La estable, en la imagen. Es con la que se desarrolla, la que pide `rust-toolchain.toml`. La imagen trae la que hubiera al construirla, así que una estable nueva se empieza a probar cuando se vuelve a publicar la imagen.
 - La beta, en GitHub Actions. Es [la que será la siguiente estable](https://doc.rust-lang.org/book/appendix-07-nightly-rust.html), así que avisa antes de que un cambio de Rust rompa algo.
 - La *nightly*, en GitHub Actions. Es la versión de desarrollo, que sale cada noche y avisa todavía antes que la beta.
