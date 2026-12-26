@@ -48,7 +48,7 @@ Mediana de los tests con otras versiones de Rust:
 
 ## Elección
 
-CircleCI pasa los tests en la imagen del proyecto, porque tiene la menor mediana en ese trabajo. La diferencia con Buildkite es de solo 2 s, que puede ser casualidad, y se midió antes de actualizar Rust dentro de la imagen, algo que habría que hacer en cualquiera de los tres. Aun así se elige CircleCI, porque usa la imagen directamente como entorno y Buildkite [no la arranca](https://buildkite.com/docs/agent/buildkite-hosted/linux#running-commands-as-a-non-root-user) porque su usuario no es root: hay que lanzarla con `docker run`.
+CircleCI pasa los tests en la imagen del proyecto, porque tiene la menor mediana en ese trabajo. La diferencia con Buildkite es de solo 2 s, que puede ser casualidad. Aun así se elige CircleCI, porque usa la imagen directamente como entorno y Buildkite [no la arranca](https://buildkite.com/docs/agent/buildkite-hosted/linux#running-commands-as-a-non-root-user) porque su usuario no es root: hay que lanzarla con `docker run`.
 
 GitHub Actions los pasa con las otras versiones de Rust. Ahí empata con CircleCI, que ya se queda con la imagen.
 
@@ -56,6 +56,6 @@ GitHub Actions los pasa con las otras versiones de Rust. Ahí empata con CircleC
 
 Rust solo [da soporte](https://rust-lang.org/policies/security/) a la última estable, a la beta y a la *nightly*, y no tiene versiones LTS. Los tests se pasan con las tres, cada una en un solo sitio:
 
-- La estable, en la imagen. Es con la que se desarrolla, la que pide `rust-toolchain.toml`. Como la imagen se queda con la que había al construirla, CircleCI la actualiza antes de pasar los tests.
+- La estable, en la imagen. Es con la que se desarrolla, la que pide `rust-toolchain.toml`. La imagen trae la que hubiera al construirla, así que una estable nueva se empieza a probar cuando se vuelve a publicar la imagen.
 - La beta, en GitHub Actions. Es [la que será la siguiente estable](https://doc.rust-lang.org/book/appendix-07-nightly-rust.html), así que avisa antes de que un cambio de Rust rompa algo.
 - La *nightly*, en GitHub Actions. Es la versión de desarrollo, que sale cada noche y avisa todavía antes que la beta.
