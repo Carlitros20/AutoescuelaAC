@@ -108,6 +108,17 @@ Con cada push, CircleCI pasa los tests en esa imagen y GitHub Actions, con las v
 y *nightly* de Rust. Por qué se usan esos sistemas y esas versiones:
 [integración continua](docs/integracion-continua.md).
 
+## Registro de actividad y configuración
+
+La agenda y la carga de alumnos registran lo que pasa, como por qué no se busca sustituto o
+con qué margen y a cuántos alumnos se llega. Por qué se usa slog:
+[registro de actividad](docs/registro-actividad.md).
+
+El nivel del registro (`error`, `warning`, `info` o `debug`) se lee del nodo
+`/autoescuela/nivel_registro` de ZooKeeper, si `AUTOESCUELA_ZOOKEEPER` tiene su dirección. Si
+no contesta en un segundo o no tiene el nivel, se lee de `AUTOESCUELA_NIVEL_REGISTRO`, y si
+tampoco está, se usa `info`. Por qué se configura así: [configuración](docs/configuracion.md).
+
 ## Planificación del proyecto
 El proyecto se ha planificado en historias de usuario, milestones y user
 journeys, siguiendo el objetivo 1 de la asignatura:

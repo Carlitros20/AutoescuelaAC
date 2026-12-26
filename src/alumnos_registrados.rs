@@ -1,4 +1,5 @@
 use crate::codigo_postal::CodigoPostal;
+use slog::{Logger, info, warn};
 use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
@@ -12,12 +13,16 @@ pub struct AlumnosRegistrados {
 }
 
 impl AlumnosRegistrados {
-    pub fn desde_csv(contenido: &str) -> Result<Self, ErrorCargaAlumnos> {
+    pub fn desde_csv(contenido: &str, registro: &Logger) -> Result<Self, ErrorCargaAlumnos> {
         let mut alumnos = HashMap::new();
-        for fila in contenido.lines().skip(1) {
-            let (dni, codigo_postal) = leer_fila(fila).ok_or(ErrorCargaAlumnos::FilaMalEscrita)?;
+        for (numero, fila) in contenido.lines().enumerate().skip(1) {
+            let (dni, codigo_postal) = leer_fila(fila).ok_or_else(|| {
+                warn!(registro, "fila mal escrita en el CSV de alumnos"; "fila" => numero + 1);
+                ErrorCargaAlumnos::FilaMalEscrita
+            })?;
             alumnos.insert(dni, codigo_postal);
         }
+        info!(registro, "alumnos cargados"; "alumnos" => alumnos.len());
         Ok(AlumnosRegistrados { alumnos })
     }
 
@@ -52,12 +57,29 @@ fn leer_fila(fila: &str) -> Option<(String, CodigoPostal)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::registro_capturado::{RegistroCapturado, registro_que_no_escribe};
 
     const CABECERA: &str = "nombre,dni,codigo_postal\n";
     const NOMBRE_Y_DNI: &str = "Lu*** Sá***,52******H";
 
     fn cargar(filas: &str) -> Result<AlumnosRegistrados, ErrorCargaAlumnos> {
-        AlumnosRegistrados::desde_csv(&format!("{CABECERA}{filas}"))
+        AlumnosRegistrados::desde_csv(&format!("{CABECERA}{filas}"), &registro_que_no_escribe())
+    }
+
+    #[test]
+    fn queda_registrada_la_fila_mal_escrita() {
+        let registro = RegistroCapturado::default();
+
+        let _ = AlumnosRegistrados::desde_csv(
+            &format!("{CABECERA}{NOMBRE_Y_DNI},18004\n{NOMBRE_Y_DNI},1804\n"),
+            &registro.logger(),
+        );
+
+        assert!(
+            registro.texto().contains("WARN") && registro.texto().contains("fila=3"),
+            "debería quedar un aviso de la fila 3, la del código postal de cuatro cifras: {}",
+            registro.texto()
+        );
     }
 
     #[test]
