@@ -8,7 +8,9 @@ jobs:
       - checkout
       - run:
           name: Actualizar la Rust estable
-          command: rustup update stable --no-self-update
+          command: |
+            rustup toolchain uninstall stable
+            rustup toolchain install --profile minimal
       - run: make test
 
 workflows:
