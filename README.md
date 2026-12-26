@@ -104,9 +104,9 @@ docker run -t -v `pwd`:/app/test carlitros20/autoescuelaac
 La orden descarga la imagen si no está, monta el repositorio en `/app/test` y ejecuta
 `make test`. Por qué se ha elegido esa imagen: [imagen base](docs/imagen-base.md).
 
-Con cada push, CircleCI pasa los tests en esa imagen y GitHub Actions, con las versiones beta
-y *nightly* de Rust. Por qué se usan esos sistemas y esas versiones:
-[integración continua](docs/integracion-continua.md).
+Con cada push, CircleCI pasa los tests en esa imagen; GitHub Actions, con las versiones beta
+y *nightly* de Rust, y Buildkite, con la mínima que pide `Cargo.toml`. Por qué se usan esos
+sistemas y esas versiones: [integración continua](docs/integracion-continua.md).
 
 ## Registro de actividad y configuración
 

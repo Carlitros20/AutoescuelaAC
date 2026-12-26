@@ -20,4 +20,4 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
-      - run: make test
+      - run: make install test

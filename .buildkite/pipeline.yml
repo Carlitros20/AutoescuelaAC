@@ -1,0 +1,10 @@
+steps:
+  - label: versión mínima
+    command: |
+      export RUSTUP_TOOLCHAIN=$$(awk -F'"' '/^rust-version/ {print $$2}' Cargo.toml)
+      curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain $$RUSTUP_TOOLCHAIN
+      . ~/.cargo/env
+      make install test
+    notify:
+      - github_check:
+          name: versión mínima
