@@ -2,7 +2,7 @@
 
 ## Búsqueda
 
-Se buscan en crates.io, en la categoría [Debugging](https://crates.io/categories/development-tools::debugging) y con las palabras clave [logging](https://crates.io/keywords/logging) y [logger](https://crates.io/keywords/logger). Solo se tienen en cuenta las que registran la actividad de una aplicación, no las de métricas, sistemas embebidos o el navegador.
+Se buscan en crates.io, en la categoría [Debugging](https://crates.io/categories/development-tools::debugging) y con las palabras clave [logging](https://crates.io/keywords/logging) y [logger](https://crates.io/keywords/logger). Como salen miles, solo se miran las que tienen más de 100.000 descargas en los últimos 90 días (búsqueda del 30 de diciembre de 2026) y dicen servir para registrar la actividad de una aplicación.
 
 ## Criterios
 
