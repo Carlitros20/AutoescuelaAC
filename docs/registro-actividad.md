@@ -9,7 +9,7 @@ Se buscan en crates.io, en la categoría [Debugging](https://crates.io/categorie
 Una biblioteca se tiene en cuenta si:
 
 1. El registro se puede inyectar: se le pasa a `Agenda` y a `AlumnosRegistrados` al crearlos, y cada test puede darles el suyo.
-2. Compila con la estable, la beta y la *nightly*, que son las versiones de Rust con las que se pasan los tests.
+2. Está mantenida: ha publicado una versión en el último año. Si está abandonada, sus fallos se quedan sin arreglar y habría que cambiarla por otra.
 
 Entre las que los cumplen se elige la que menos tiempo añade a pasar los tests en la imagen del proyecto. La imagen solo descarga las dependencias, así que CircleCI las compila en cada push, y ese tiempo se suma a lo que se tarda en saber si un cambio ha roto algo. Cada una se mide con lo que necesita para escribir los mensajes en la terminal.
 
