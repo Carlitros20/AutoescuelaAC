@@ -31,15 +31,14 @@ No los cumplen:
 
 ## Medidas
 
-Se ha añadido cada biblioteca con `cargo add` a una copia del proyecto, se ha construido la imagen y se ha ejecutado con `docker run --rm -v "$PWD:/app/test:ro"`, alternando las cuatro variantes en cada vuelta. Tiempo de pasar los tests, con la mediana y el menor y el mayor:
+Se ha añadido cada biblioteca con `cargo add` a una copia del proyecto sin registro, solo con lo que necesita para escribir en la terminal (env_logger y flexi_logger, sin sus opciones por defecto). Se ha construido la imagen y se ha ejecutado con `docker run --rm -v "$PWD:/app/test:ro"`, alternando las cinco variantes en cada vuelta. Tiempo de pasar los tests, con la mediana y el menor y el mayor:
 
-- Sin ninguna: 1,0 s (de 1,0 a 1,6 s).
-- tracing: 4,2 s (de 4,0 a 4,3 s), con 22 *crates* en `Cargo.lock`.
-- slog: 4,2 s (de 3,9 a 4,5 s), con 55 *crates*.
-- logkit: 7,8 s (de 7,3 a 8,0 s), con 82 *crates*.
-
-tracing se midió antes de ver que no cumple el primer criterio.
+- Sin ninguna: 1,1 s (de 1,0 a 1,1 s).
+- env_logger: 1,4 s (de 1,3 a 1,5 s), con 8 *crates* en `Cargo.lock`.
+- logforth: 1,4 s (de 1,4 a 1,7 s), con 2 *crates*.
+- flexi_logger: 4,6 s (de 4,3 a 5,2 s), con 18 *crates*.
+- spdlog-rs: 5,9 s (de 5,2 a 6,2 s), con 62 *crates*.
 
 ## Elección
 
-Se elige slog, que tarda casi la mitad que logkit.
+env_logger y logforth empatan, porque sus tiempos se solapan. Se elige logforth, que añade 2 *crates* y env_logger, 8.
