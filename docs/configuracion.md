@@ -58,29 +58,26 @@ Se parte de los servidores que nombra el [tema de microservicios](https://github
 Un cliente se tiene en cuenta si:
 
 1. Puede leer un valor con un tiempo máximo de espera. Si el servidor no contesta, la aplicación tiene que seguir con el nivel del entorno sin quedarse parada, y en CircleCI no hay servidor.
-2. Compila con la estable, la beta y la *nightly*.
+2. Está mantenido: ha publicado una versión en el último año, como se pide a las bibliotecas de configuración.
+3. Compila en la imagen del proyecto sin instalar nada más. Si no, la imagen tendría que crecer solo para leer un valor.
 
-Entre los que los cumplen se elige el que menos tiempo añade a pasar los tests en la imagen, medido igual que con el registro de actividad, y con él su servidor. Si el menor y el mayor tiempo de dos se solapan, se elige el que añade menos *crates*.
+Si los cumple más de uno, se elige el que menos tiempo añade a pasar los tests en la imagen.
 
 ### Clientes encontrados
 
-Cumplen los criterios zookeeper-client, zookeeper-async y tokio-zookeeper, los tres de ZooKeeper. Son asíncronos, así que se usan con [tokio](https://docs.rs/tokio) y su [`timeout`](https://docs.rs/tokio/latest/tokio/time/fn.timeout.html): contra una dirección que no contesta, los tres dejan de esperar al segundo.
+Solo cumple los tres [zookeeper-client](https://docs.rs/zookeeper-client), de ZooKeeper. Es asíncrono, así que se usa con [tokio](https://docs.rs/tokio), que pone el tiempo máximo de espera.
 
-Se descartan por el segundo criterio:
+No cumplen el segundo:
 
-- [etcd-client](https://docs.rs/etcd-client) y [etcd-rs](https://docs.rs/etcd-rs), de etcd, porque necesitan [`protoc`](https://docs.rs/prost-build/latest/prost_build/#sourcing-protoc) para compilar, y no está en la imagen.
-- [rs-consul](https://docs.rs/rs-consul), de Consul, porque compila código en ensamblador y la imagen no tiene ensamblador. [consulrs](https://docs.rs/consulrs), [consul](https://docs.rs/consul) y [consul-rs](https://docs.rs/consul-rs) necesitan OpenSSL, que tampoco está.
-- [zookeeper](https://docs.rs/zookeeper), que no compila con la beta ni con la *nightly*.
+- De ZooKeeper, [tokio-zookeeper](https://docs.rs/tokio-zookeeper) y [zookeeper-async](https://docs.rs/zookeeper-async), que no publican una versión desde 2024, y [zookeeper](https://docs.rs/zookeeper), desde 2023.
+- De etcd, [etcd-rs](https://docs.rs/etcd-rs), desde 2023.
+- De Consul, [consulrs](https://docs.rs/consulrs), [consul](https://docs.rs/consul) y [consul-rs](https://docs.rs/consul-rs), desde 2021.
 
-### Medidas
+No cumplen el tercero:
 
-Tiempo de pasar los tests en la imagen, con la mediana y el menor y el mayor, medido igual que con el registro de actividad:
-
-- Sin ninguno: 4,4 s (de 4,0 a 5,2 s).
-- tokio-zookeeper: 8,7 s (de 7,5 a 9,5 s), con 79 *crates* en `Cargo.lock`.
-- zookeeper-async: 10,9 s (de 9,6 a 15,4 s), con 94 *crates*.
-- zookeeper-client: 12,5 s (de 11,5 a 18,6 s), con 138 *crates*.
+- De etcd, [etcd-client](https://docs.rs/etcd-client), porque necesita `protoc` para compilar y no está en la imagen.
+- De Consul, [rs-consul](https://docs.rs/rs-consul), porque necesita un ensamblador y tampoco está.
 
 ### Elección
 
-Se elige ZooKeeper con tokio-zookeeper, que es el que menos tarda y no se solapa con los demás.
+Se elige ZooKeeper con zookeeper-client, que es el único que cumple los criterios.
