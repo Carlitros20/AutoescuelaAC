@@ -114,6 +114,9 @@ La agenda y la carga de alumnos registran lo que pasa, como por qué no se busca
 con qué margen y a cuántos alumnos se llega. Por qué se usa logforth:
 [registro de actividad](docs/registro-actividad.md).
 
+Los alumnos se cargan del fichero que diga `AUTOESCUELA_ALUMNOS`. Si no está, se usa
+`datos/alumnos.csv`.
+
 El nivel del registro (`error`, `warn`, `info` o `debug`) se lee del nodo
 `/autoescuela/nivel_registro` de ZooKeeper, si `AUTOESCUELA_ZOOKEEPER` tiene su dirección. Si
 no contesta en un segundo o no tiene el nivel, se lee de `AUTOESCUELA_NIVEL_REGISTRO`, y si

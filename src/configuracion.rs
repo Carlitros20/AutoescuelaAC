@@ -3,9 +3,12 @@ use logforth::append::{Append, Stdout};
 use logforth::filter::LevelFilter;
 use logforth::record::Level;
 use logforth::{Logger, warn};
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 const PREFIJO: &str = "AUTOESCUELA";
+const ALUMNOS: &str = "alumnos";
+pub(crate) const ALUMNOS_POR_DEFECTO: &str = "datos/alumnos.csv";
 const NIVEL_REGISTRO: &str = "nivel_registro";
 const NIVEL_POR_DEFECTO: Level = Level::Info;
 const DIRECCION_ZOOKEEPER: &str = "zookeeper";
@@ -13,6 +16,7 @@ const NODO_NIVEL_REGISTRO: &str = "/autoescuela/nivel_registro";
 const ESPERA_MAXIMA: Duration = Duration::from_secs(1);
 
 pub struct Configuracion {
+    alumnos: PathBuf,
     nivel_registro: String,
     sin_servidor: bool,
 }
@@ -27,19 +31,26 @@ impl Configuracion {
         servidor: fn(&str, &str) -> Option<String>,
     ) -> Result<Self, ConfigError> {
         let valores = Config::builder()
+            .set_default(ALUMNOS, ALUMNOS_POR_DEFECTO)?
             .set_default(NIVEL_REGISTRO, NIVEL_POR_DEFECTO.name())?
             .add_source(entorno);
         let direccion = valores.build_cloned()?.get_string(DIRECCION_ZOOKEEPER).ok();
         let del_servidor = direccion
             .as_deref()
             .and_then(|direccion| servidor(direccion, NODO_NIVEL_REGISTRO));
+        let sin_servidor = direccion.is_some() && del_servidor.is_none();
+        let valores = valores
+            .set_override_option(NIVEL_REGISTRO, del_servidor)?
+            .build()?;
         Ok(Configuracion {
-            sin_servidor: direccion.is_some() && del_servidor.is_none(),
-            nivel_registro: valores
-                .set_override_option(NIVEL_REGISTRO, del_servidor)?
-                .build()?
-                .get_string(NIVEL_REGISTRO)?,
+            alumnos: valores.get_string(ALUMNOS)?.into(),
+            nivel_registro: valores.get_string(NIVEL_REGISTRO)?,
+            sin_servidor,
         })
+    }
+
+    pub fn alumnos(&self) -> &Path {
+        &self.alumnos
     }
 
     pub fn registro(&self) -> Logger {
@@ -99,23 +110,45 @@ mod tests {
         ("AUTOESCUELA_NIVEL_REGISTRO", valor)
     }
 
-    fn mensajes_con(
+    fn configuracion_con(
         variables: &[(&str, &str)],
         servidor: fn(&str, &str) -> Option<String>,
-    ) -> String {
+    ) -> Configuracion {
         let variables = variables
             .iter()
             .map(|(nombre, valor)| (nombre.to_string(), valor.to_string()))
             .collect();
         let entorno = Environment::with_prefix(PREFIJO).source(Some(variables));
+        Configuracion::leer(entorno, servidor).unwrap()
+    }
+
+    fn mensajes_con(
+        variables: &[(&str, &str)],
+        servidor: fn(&str, &str) -> Option<String>,
+    ) -> String {
         let capturado = RegistroCapturado::default();
-        let registro = Configuracion::leer(entorno, servidor)
-            .unwrap()
-            .registro_en(capturado.clone());
+        let registro = configuracion_con(variables, servidor).registro_en(capturado.clone());
         error!(&registro, "un fallo");
         info!(&registro, "lo normal");
         debug!(&registro, "el detalle");
         capturado.texto()
+    }
+
+    #[test]
+    fn la_ruta_de_los_alumnos_se_puede_cambiar_en_el_entorno() {
+        for (variables, ruta) in [
+            (vec![], ALUMNOS_POR_DEFECTO),
+            (
+                vec![("AUTOESCUELA_ALUMNOS", "/otra/lista.csv")],
+                "/otra/lista.csv",
+            ),
+        ] {
+            assert_eq!(
+                configuracion_con(&variables, |_, _| None).alumnos(),
+                Path::new(ruta),
+                "con las variables {variables:?}"
+            );
+        }
     }
 
     #[test]

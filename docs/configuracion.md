@@ -1,6 +1,6 @@
 # Configuración
 
-Lo que se configura es el nivel del [registro de actividad](registro-actividad.md), para poder ver más o menos detalle sin cambiar el código.
+Se configuran la ruta del fichero de alumnos, porque cada autoescuela tiene el suyo, y el nivel del [registro de actividad](registro-actividad.md), para poder ver más o menos detalle sin cambiar el código.
 
 ## Búsqueda
 

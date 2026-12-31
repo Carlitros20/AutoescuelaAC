@@ -130,7 +130,9 @@ impl Agenda {
 mod tests {
     use super::*;
     use crate::codigo_postal::TIEMPO_A_UN_CONTIGUO;
+    use crate::configuracion::ALUMNOS_POR_DEFECTO;
     use crate::registro_capturado::RegistroCapturado;
+    use std::path::Path;
     use std::time::UNIX_EPOCH;
 
     const INICIO_CLASE: Duration = Duration::from_secs(17 * 60 * 60);
@@ -164,7 +166,7 @@ mod tests {
         registro: Logger,
     ) -> Result<Agenda, ErrorCrearAgenda> {
         let alumnos =
-            AlumnosRegistrados::desde_csv(include_str!("../datos/alumnos.csv"), &Logger::noop())
+            AlumnosRegistrados::desde_fichero(Path::new(ALUMNOS_POR_DEFECTO), &Logger::noop())
                 .unwrap();
         Agenda::new(alumnos, clases, registro)
     }

@@ -1,10 +1,13 @@
 use crate::codigo_postal::CodigoPostal;
+use logforth::kv::display;
 use logforth::{Logger, info, warn};
 use std::collections::{HashMap, HashSet};
+use std::path::Path;
 use std::time::Duration;
 
 #[derive(Debug, PartialEq)]
 pub enum ErrorCargaAlumnos {
+    FicheroIlegible,
     FilaMalEscrita,
 }
 
@@ -13,7 +16,19 @@ pub struct AlumnosRegistrados {
 }
 
 impl AlumnosRegistrados {
-    pub fn desde_csv(contenido: &str, registro: &Logger) -> Result<Self, ErrorCargaAlumnos> {
+    pub fn desde_fichero(ruta: &Path, registro: &Logger) -> Result<Self, ErrorCargaAlumnos> {
+        let contenido = std::fs::read_to_string(ruta).map_err(|error| {
+            warn!(
+                registro,
+                ["ruta" = display(ruta.display()), "error" = display(error)],
+                "no se puede leer el fichero de alumnos"
+            );
+            ErrorCargaAlumnos::FicheroIlegible
+        })?;
+        Self::desde_csv(&contenido, registro)
+    }
+
+    fn desde_csv(contenido: &str, registro: &Logger) -> Result<Self, ErrorCargaAlumnos> {
         let mut alumnos = HashMap::new();
         for (numero, fila) in contenido.lines().enumerate().skip(1) {
             let (dni, codigo_postal) = leer_fila(fila).ok_or_else(|| {
@@ -68,6 +83,22 @@ mod tests {
 
     fn cargar(filas: &str) -> Result<AlumnosRegistrados, ErrorCargaAlumnos> {
         AlumnosRegistrados::desde_csv(&format!("{CABECERA}{filas}"), &Logger::noop())
+    }
+
+    #[test]
+    fn un_fichero_que_no_existe_da_error_y_queda_registrado() {
+        let registro = RegistroCapturado::default();
+
+        assert_eq!(
+            AlumnosRegistrados::desde_fichero(Path::new("no_existe.csv"), &registro.logger()).err(),
+            Some(ErrorCargaAlumnos::FicheroIlegible),
+            "sin el fichero no hay alumnos que cargar"
+        );
+        assert!(
+            registro.texto().contains("WARN") && registro.texto().contains("ruta=no_existe.csv"),
+            "debería quedar un aviso con la ruta que no se ha podido leer: {}",
+            registro.texto()
+        );
     }
 
     #[test]
