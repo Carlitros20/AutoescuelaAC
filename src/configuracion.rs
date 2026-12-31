@@ -84,10 +84,9 @@ impl Configuracion {
 }
 
 fn leer_de_zookeeper(direccion: &str, nodo: &str) -> Option<String> {
-    let direccion = direccion.parse().ok()?;
     let lectura = async {
-        let (zookeeper, _) = tokio_zookeeper::ZooKeeper::connect(&direccion).await.ok()?;
-        let (datos, _) = zookeeper.get_data(nodo).await.ok()??;
+        let zookeeper = zookeeper_client::Client::connect(direccion).await.ok()?;
+        let (datos, _) = zookeeper.get_data(nodo).await.ok()?;
         String::from_utf8(datos).ok()
     };
     tokio::runtime::Builder::new_current_thread()
