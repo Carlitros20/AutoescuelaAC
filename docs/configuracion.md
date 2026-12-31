@@ -4,7 +4,7 @@ Lo que se configura es el nivel del [registro de actividad](registro-actividad.m
 
 ## Búsqueda
 
-Además de la biblioteca estándar, se buscan en crates.io, en la categoría [Configuration](https://crates.io/categories/config) y con las palabras clave [env](https://crates.io/keywords/env) y [environment](https://crates.io/keywords/environment). Solo se tienen en cuenta las que leen la configuración de las variables de entorno.
+Además de la biblioteca estándar, se buscan en crates.io, en la categoría [Configuration](https://crates.io/categories/config) y con las palabras clave [configuration](https://crates.io/keywords/configuration), [env](https://crates.io/keywords/env) y [environment](https://crates.io/keywords/environment). Como salen miles, solo se miran las que tienen más de 100.000 descargas en los últimos 90 días (búsqueda del 31 de diciembre de 2026) y dicen servir para configurar una aplicación.
 
 ## Criterios
 
@@ -20,17 +20,30 @@ Entre las que los cumplen se elige la que menos tiempo añade a pasar los tests 
 
 Cumplen los criterios:
 
-- La biblioteca estándar, con [`std::env::var`](https://doc.rust-lang.org/std/env/fn.var.html). Es una función, así que se le puede pasar a la configuración, y un test le pasa otra que da sus propias variables.
-- [config](https://docs.rs/config), con [`Environment::source`](https://docs.rs/config/latest/config/struct.Environment.html#method.source).
-- [envy](https://docs.rs/envy), con [`from_iter`](https://docs.rs/envy/latest/envy/fn.from_iter.html).
-- [envconfig](https://docs.rs/envconfig), con [`init_from_hashmap`](https://docs.rs/envconfig/latest/envconfig/trait.Envconfig.html#tymethod.init_from_hashmap).
-- [conf](https://docs.rs/conf), con [`ConfBuilder::env`](https://docs.rs/conf/latest/conf/struct.ConfBuilder.html#method.env).
+- [config](https://docs.rs/config).
+- [figment](https://docs.rs/figment).
+- [figment2](https://docs.rs/figment2), una copia de figment que mantienen otras personas.
+- [confique](https://docs.rs/confique).
 
-Se descartan por el primer criterio [figment](https://docs.rs/figment), [twelf](https://docs.rs/twelf) y [environs](https://docs.rs/environs): solo leen las variables del proceso, y para probarlas hay que cambiarlas.
+No los cumplen:
+
+- La biblioteca estándar, por el primero: [`std::env::var`](https://doc.rust-lang.org/std/env/fn.var.html) solo lee las variables de entorno.
+- [envy](https://docs.rs/envy), por el primero y el tercero: también lee solo el entorno, y no publica una versión desde 2021.
+- [envconfig](https://docs.rs/envconfig) y [conf](https://docs.rs/conf), por el tercero: sus últimas versiones son del 10 y del 17 de diciembre de 2025.
+
+## Medidas
+
+Tiempo de pasar los tests en la imagen, con la mediana y el menor y el mayor, medido igual que con el registro de actividad. A config y confique se les han quitado los formatos de fichero, que no se usan:
+
+- Sin ninguna: 0,9 s (de 0,8 a 1,1 s).
+- config: 2,6 s (de 2,5 a 2,8 s), con 10 *crates* en `Cargo.lock`.
+- figment: 3,0 s (de 2,9 a 3,6 s), con 12 *crates*.
+- figment2: 3,0 s (de 2,9 a 3,2 s), con 12 *crates*.
+- confique: 3,9 s (de 3,8 a 4,4 s), con 10 *crates*.
 
 ## Elección
 
-Se elige la biblioteca estándar. No añade nada que compilar, así que ninguna de las demás puede tardar menos, y si alguna empatara, añade menos *crates*. Por eso no hace falta medirlas.
+Se elige config, que es la que menos tarda y no se solapa con las demás.
 
 ## Servidor de configuración
 
