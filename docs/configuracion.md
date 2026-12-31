@@ -10,10 +10,11 @@ Además de la biblioteca estándar, se buscan en crates.io, en la categoría [Co
 
 Una biblioteca se tiene en cuenta si:
 
-1. Un test le puede dar las variables sin cambiar las del proceso. Cambiarlas [no es seguro](https://doc.rust-lang.org/std/env/fn.set_var.html#safety) si otro hilo las está leyendo, y `cargo test` pasa los tests a la vez en el mismo proceso.
-2. Compila con la estable, la beta y la *nightly*, que son las versiones de Rust con las que se pasan los tests.
+1. Junta la configuración de varios sitios, con un orden de prioridad: el servidor de configuración, el entorno y un valor por defecto.
+2. Se puede inyectar: un test puede darle sus propios valores, sin cambiar las variables de entorno.
+3. Está mantenida: ha publicado una versión en el último año. Si está abandonada, sus fallos se quedan sin arreglar y habría que cambiarla por otra.
 
-Entre las que los cumplen se elige la que menos tiempo añade a pasar los tests en la imagen del proyecto, medido igual que con el registro de actividad. La biblioteca estándar no añade nada. Si el menor y el mayor tiempo de dos se solapan, se elige la que añade menos *crates* a `Cargo.lock`.
+Entre las que los cumplen se elige la que menos tiempo añade a pasar los tests en la imagen del proyecto, medido igual que con el registro de actividad. Si el menor y el mayor tiempo de dos se solapan, se elige la que añade menos *crates* a `Cargo.lock`.
 
 ## Bibliotecas encontradas
 
