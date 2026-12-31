@@ -1,5 +1,5 @@
 use crate::codigo_postal::CodigoPostal;
-use slog::{Logger, info, warn};
+use logforth::{Logger, info, warn};
 use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
@@ -17,12 +17,16 @@ impl AlumnosRegistrados {
         let mut alumnos = HashMap::new();
         for (numero, fila) in contenido.lines().enumerate().skip(1) {
             let (dni, codigo_postal) = leer_fila(fila).ok_or_else(|| {
-                warn!(registro, "fila mal escrita en el CSV de alumnos"; "fila" => numero + 1);
+                warn!(
+                    registro,
+                    ["fila" = numero + 1],
+                    "fila mal escrita en el CSV de alumnos"
+                );
                 ErrorCargaAlumnos::FilaMalEscrita
             })?;
             alumnos.insert(dni, codigo_postal);
         }
-        info!(registro, "alumnos cargados"; "alumnos" => alumnos.len());
+        info!(registro, ["alumnos" = alumnos.len()], "alumnos cargados");
         Ok(AlumnosRegistrados { alumnos })
     }
 
@@ -57,13 +61,13 @@ fn leer_fila(fila: &str) -> Option<(String, CodigoPostal)> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::registro_capturado::{RegistroCapturado, registro_que_no_escribe};
+    use crate::registro_capturado::RegistroCapturado;
 
     const CABECERA: &str = "nombre,dni,codigo_postal\n";
     const NOMBRE_Y_DNI: &str = "Lu*** Sá***,52******H";
 
     fn cargar(filas: &str) -> Result<AlumnosRegistrados, ErrorCargaAlumnos> {
-        AlumnosRegistrados::desde_csv(&format!("{CABECERA}{filas}"), &registro_que_no_escribe())
+        AlumnosRegistrados::desde_csv(&format!("{CABECERA}{filas}"), &Logger::noop())
     }
 
     #[test]

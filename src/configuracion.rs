@@ -1,6 +1,7 @@
-use slog::{Drain, Level, Logger, o, warn};
-use std::fmt::Debug;
-use std::panic::{RefUnwindSafe, UnwindSafe};
+use logforth::append::{Append, Stdout};
+use logforth::filter::LevelFilter;
+use logforth::record::Level;
+use logforth::{Logger, warn};
 use std::str::FromStr;
 use std::time::Duration;
 
@@ -24,34 +25,36 @@ impl Configuracion {
     }
 
     pub fn registro(&self) -> Logger {
-        let terminal = slog_term::PlainSyncDecorator::new(std::io::stdout());
-        self.registro_en(slog_term::FullFormat::new(terminal).build())
+        self.registro_en(Stdout::new())
     }
 
-    fn registro_en<D>(&self, salida: D) -> Logger
-    where
-        D: Drain + Send + Sync + UnwindSafe + RefUnwindSafe + 'static,
-        D::Err: Debug,
-    {
+    fn registro_en(&self, salida: impl Append) -> Logger {
         let del_servidor = (self.servidor)(NODO_NIVEL_REGISTRO);
         let sin_servidor = del_servidor.is_none() && (self.variable)(DIRECCION_ZOOKEEPER).is_some();
         let valor = del_servidor.or_else(|| (self.variable)(NIVEL_REGISTRO));
         let nivel = valor
             .as_deref()
             .map_or(Ok(NIVEL_POR_DEFECTO), Level::from_str);
-        let registro = Logger::root(
-            salida
-                .filter_level(nivel.unwrap_or(NIVEL_POR_DEFECTO))
-                .fuse(),
-            o!(),
-        );
+        let no_valido = nivel.is_err();
+        let registro = logforth::builder()
+            .filter(LevelFilter::MoreSevereEqual(
+                nivel.unwrap_or(NIVEL_POR_DEFECTO),
+            ))
+            .append(salida)
+            .build();
         if sin_servidor {
-            warn!(registro, "ZooKeeper no da el nivel de registro, se usa el del entorno";
-                "nodo" => NODO_NIVEL_REGISTRO);
+            warn!(
+                &registro,
+                ["nodo" = NODO_NIVEL_REGISTRO],
+                "ZooKeeper no da el nivel de registro, se usa el del entorno"
+            );
         }
-        if nivel.is_err() {
-            warn!(registro, "nivel de registro no válido, se usa el de por defecto";
-                "valor" => valor);
+        if no_valido {
+            warn!(
+                &registro,
+                ["valor" = valor],
+                "nivel de registro no válido, se usa el de por defecto"
+            );
         }
         registro
     }
@@ -76,7 +79,7 @@ fn leer_de_zookeeper(direccion: &str, nodo: &str) -> Option<String> {
 mod tests {
     use super::*;
     use crate::registro_capturado::RegistroCapturado;
-    use slog::{debug, error, info};
+    use logforth::{debug, error, info};
 
     fn mensajes_con(
         servidor: fn(&str) -> Option<String>,
@@ -84,9 +87,9 @@ mod tests {
     ) -> String {
         let capturado = RegistroCapturado::default();
         let registro = Configuracion { servidor, variable }.registro_en(capturado.clone());
-        error!(registro, "un fallo");
-        info!(registro, "lo normal");
-        debug!(registro, "el detalle");
+        error!(&registro, "un fallo");
+        info!(&registro, "lo normal");
+        debug!(&registro, "el detalle");
         capturado.texto()
     }
 

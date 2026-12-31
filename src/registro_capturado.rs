@@ -1,43 +1,31 @@
-use slog::{Discard, Drain, KV, Key, Level, Logger, Never, OwnedKVList, Record, Serializer, o};
-use std::fmt::Arguments;
+use logforth::Logger;
+use logforth::append::Append;
+use logforth::context::Context;
+use logforth::error::Error;
+use logforth::layout::{Layout, PlainTextLayout};
+use logforth::record::Record;
 use std::sync::{Arc, Mutex};
 
-pub(crate) fn registro_que_no_escribe() -> Logger {
-    Logger::root(Discard, o!())
-}
-
-#[derive(Clone, Default)]
+#[derive(Clone, Debug, Default)]
 pub(crate) struct RegistroCapturado {
-    lineas: Arc<Mutex<Vec<String>>>,
+    texto: Arc<Mutex<Vec<u8>>>,
 }
 
 impl RegistroCapturado {
     pub(crate) fn logger(&self) -> Logger {
-        Logger::root(self.clone().filter_level(Level::Info).fuse(), o!())
+        logforth::builder().append(self.clone()).build()
     }
 
     pub(crate) fn texto(&self) -> String {
-        self.lineas.lock().unwrap().join("\n")
+        String::from_utf8(self.texto.lock().unwrap().clone()).unwrap()
     }
 }
 
-impl Drain for RegistroCapturado {
-    type Ok = ();
-    type Err = Never;
-
-    fn log(&self, record: &Record, _: &OwnedKVList) -> Result<(), Never> {
-        let mut linea = format!("{} {}", record.level().as_short_str(), record.msg());
-        let _ = record.kv().serialize(record, &mut Campos(&mut linea));
-        self.lineas.lock().unwrap().push(linea);
-        Ok(())
-    }
-}
-
-struct Campos<'a>(&'a mut String);
-
-impl Serializer for Campos<'_> {
-    fn emit_arguments(&mut self, clave: Key, valor: &Arguments) -> slog::Result {
-        self.0.push_str(&format!(" {clave}={valor}"));
+impl Append for RegistroCapturado {
+    fn append(&self, mensaje: &Record, contexto: &dyn Context) -> Result<(), Error> {
+        let mut texto = self.texto.lock().unwrap();
+        PlainTextLayout::new().format(mensaje, contexto, &mut texto)?;
+        texto.push(b'\n');
         Ok(())
     }
 }

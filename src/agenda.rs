@@ -1,7 +1,8 @@
 use crate::alumnos_registrados::AlumnosRegistrados;
 use crate::clase::Clase;
 use crate::codigo_postal::CodigoPostal;
-use slog::{Logger, info, warn};
+use logforth::kv::debug;
+use logforth::{Logger, info, warn};
 use std::collections::{BTreeMap, HashSet};
 use std::time::{Duration, SystemTime};
 
@@ -41,11 +42,18 @@ impl Agenda {
         };
         for &(inicio, dni_alumno) in clases {
             agenda.agendar(inicio, dni_alumno).inspect_err(|error| {
-                warn!(agenda.registro, "no se puede agendar la clase";
-                    "error" => ?error, "inicio" => ?inicio, "dni_alumno" => dni_alumno)
+                warn!(
+                    &agenda.registro,
+                    [
+                        "error" = debug(error),
+                        "inicio" = debug(inicio),
+                        "dni_alumno" = dni_alumno
+                    ],
+                    "no se puede agendar la clase"
+                )
             })?;
         }
-        info!(agenda.registro, "agenda creada"; "clases" => clases.len());
+        info!(&agenda.registro, ["clases" = clases.len()], "agenda creada");
         Ok(agenda)
     }
 
@@ -76,8 +84,15 @@ impl Agenda {
         aviso: SystemTime,
     ) -> Result<HashSet<String>, ErrorBusquedaSustituto> {
         self.buscar_sustituto(inicio, aviso).inspect_err(|error| {
-            warn!(self.registro, "no se puede buscar sustituto";
-                "error" => ?error, "inicio" => ?inicio, "aviso" => ?aviso)
+            warn!(
+                &self.registro,
+                [
+                    "error" = debug(error),
+                    "inicio" = debug(inicio),
+                    "aviso" = debug(aviso)
+                ],
+                "no se puede buscar sustituto"
+            )
         })
     }
 
@@ -99,8 +114,14 @@ impl Agenda {
             .ok_or(ErrorBusquedaSustituto::SinUbicacionCoche)?;
         let mut alcanzables = self.alumnos.alcanzables_desde(coche, margen);
         alcanzables.remove(&clase.dni_alumno);
-        info!(self.registro, "sustitutos encontrados";
-            "margen_minutos" => margen.as_secs() / 60, "alcanzables" => alcanzables.len());
+        info!(
+            &self.registro,
+            [
+                "margen_minutos" = margen.as_secs() / 60,
+                "alcanzables" = alcanzables.len()
+            ],
+            "sustitutos encontrados"
+        );
         Ok(alcanzables)
     }
 }
@@ -109,7 +130,7 @@ impl Agenda {
 mod tests {
     use super::*;
     use crate::codigo_postal::TIEMPO_A_UN_CONTIGUO;
-    use crate::registro_capturado::{RegistroCapturado, registro_que_no_escribe};
+    use crate::registro_capturado::RegistroCapturado;
     use std::time::UNIX_EPOCH;
 
     const INICIO_CLASE: Duration = Duration::from_secs(17 * 60 * 60);
@@ -135,18 +156,16 @@ mod tests {
     }
 
     fn agenda_con(clases: &[(SystemTime, &str)]) -> Result<Agenda, ErrorCrearAgenda> {
-        agenda_registrada_con(clases, registro_que_no_escribe())
+        agenda_registrada_con(clases, Logger::noop())
     }
 
     fn agenda_registrada_con(
         clases: &[(SystemTime, &str)],
         registro: Logger,
     ) -> Result<Agenda, ErrorCrearAgenda> {
-        let alumnos = AlumnosRegistrados::desde_csv(
-            include_str!("../datos/alumnos.csv"),
-            &registro_que_no_escribe(),
-        )
-        .unwrap();
+        let alumnos =
+            AlumnosRegistrados::desde_csv(include_str!("../datos/alumnos.csv"), &Logger::noop())
+                .unwrap();
         Agenda::new(alumnos, clases, registro)
     }
 
