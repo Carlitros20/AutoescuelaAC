@@ -1,27 +1,45 @@
+use config::{Config, ConfigError, Environment};
 use logforth::append::{Append, Stdout};
 use logforth::filter::LevelFilter;
 use logforth::record::Level;
 use logforth::{Logger, warn};
-use std::str::FromStr;
 use std::time::Duration;
 
-const NIVEL_REGISTRO: &str = "AUTOESCUELA_NIVEL_REGISTRO";
+const PREFIJO: &str = "AUTOESCUELA";
+const NIVEL_REGISTRO: &str = "nivel_registro";
 const NIVEL_POR_DEFECTO: Level = Level::Info;
-const DIRECCION_ZOOKEEPER: &str = "AUTOESCUELA_ZOOKEEPER";
+const DIRECCION_ZOOKEEPER: &str = "zookeeper";
 const NODO_NIVEL_REGISTRO: &str = "/autoescuela/nivel_registro";
 const ESPERA_MAXIMA: Duration = Duration::from_secs(1);
 
 pub struct Configuracion {
-    servidor: fn(&str) -> Option<String>,
-    variable: fn(&str) -> Option<String>,
+    nivel_registro: String,
+    sin_servidor: bool,
 }
 
 impl Configuracion {
-    pub fn desde_entorno() -> Self {
-        Configuracion {
-            servidor: |nodo| leer_de_zookeeper(&std::env::var(DIRECCION_ZOOKEEPER).ok()?, nodo),
-            variable: |nombre| std::env::var(nombre).ok(),
-        }
+    pub fn desde_entorno() -> Result<Self, ConfigError> {
+        Self::leer(Environment::with_prefix(PREFIJO), leer_de_zookeeper)
+    }
+
+    fn leer(
+        entorno: Environment,
+        servidor: fn(&str, &str) -> Option<String>,
+    ) -> Result<Self, ConfigError> {
+        let valores = Config::builder()
+            .set_default(NIVEL_REGISTRO, NIVEL_POR_DEFECTO.name())?
+            .add_source(entorno);
+        let direccion = valores.build_cloned()?.get_string(DIRECCION_ZOOKEEPER).ok();
+        let del_servidor = direccion
+            .as_deref()
+            .and_then(|direccion| servidor(direccion, NODO_NIVEL_REGISTRO));
+        Ok(Configuracion {
+            sin_servidor: direccion.is_some() && del_servidor.is_none(),
+            nivel_registro: valores
+                .set_override_option(NIVEL_REGISTRO, del_servidor)?
+                .build()?
+                .get_string(NIVEL_REGISTRO)?,
+        })
     }
 
     pub fn registro(&self) -> Logger {
@@ -29,30 +47,24 @@ impl Configuracion {
     }
 
     fn registro_en(&self, salida: impl Append) -> Logger {
-        let del_servidor = (self.servidor)(NODO_NIVEL_REGISTRO);
-        let sin_servidor = del_servidor.is_none() && (self.variable)(DIRECCION_ZOOKEEPER).is_some();
-        let valor = del_servidor.or_else(|| (self.variable)(NIVEL_REGISTRO));
-        let nivel = valor
-            .as_deref()
-            .map_or(Ok(NIVEL_POR_DEFECTO), Level::from_str);
-        let no_valido = nivel.is_err();
+        let nivel = self.nivel_registro.parse::<Level>().ok();
         let registro = logforth::builder()
             .filter(LevelFilter::MoreSevereEqual(
                 nivel.unwrap_or(NIVEL_POR_DEFECTO),
             ))
             .append(salida)
             .build();
-        if sin_servidor {
+        if self.sin_servidor {
             warn!(
                 &registro,
                 ["nodo" = NODO_NIVEL_REGISTRO],
                 "ZooKeeper no da el nivel de registro, se usa el del entorno"
             );
         }
-        if no_valido {
+        if nivel.is_none() {
             warn!(
                 &registro,
-                ["valor" = valor],
+                ["valor" = self.nivel_registro],
                 "nivel de registro no válido, se usa el de por defecto"
             );
         }
@@ -81,12 +93,25 @@ mod tests {
     use crate::registro_capturado::RegistroCapturado;
     use logforth::{debug, error, info};
 
+    const SERVIDOR: (&str, &str) = ("AUTOESCUELA_ZOOKEEPER", "127.0.0.1:2181");
+
+    fn nivel(valor: &str) -> (&str, &str) {
+        ("AUTOESCUELA_NIVEL_REGISTRO", valor)
+    }
+
     fn mensajes_con(
-        servidor: fn(&str) -> Option<String>,
-        variable: fn(&str) -> Option<String>,
+        variables: &[(&str, &str)],
+        servidor: fn(&str, &str) -> Option<String>,
     ) -> String {
+        let variables = variables
+            .iter()
+            .map(|(nombre, valor)| (nombre.to_string(), valor.to_string()))
+            .collect();
+        let entorno = Environment::with_prefix(PREFIJO).source(Some(variables));
         let capturado = RegistroCapturado::default();
-        let registro = Configuracion { servidor, variable }.registro_en(capturado.clone());
+        let registro = Configuracion::leer(entorno, servidor)
+            .unwrap()
+            .registro_en(capturado.clone());
         error!(&registro, "un fallo");
         info!(&registro, "lo normal");
         debug!(&registro, "el detalle");
@@ -95,20 +120,21 @@ mod tests {
 
     #[test]
     fn sin_la_variable_se_registra_desde_info() {
-        let mensajes = mensajes_con(|_| None, |_| None);
+        let mensajes = mensajes_con(&[], |_, _| None);
 
         assert!(
             mensajes.contains("lo normal") && !mensajes.contains("el detalle"),
             "sin configurar el nivel no debería registrarse el detalle: {mensajes}"
         );
+        assert!(
+            !mensajes.contains("WARN"),
+            "no configurar nada no es un problema del que avisar: {mensajes}"
+        );
     }
 
     #[test]
     fn en_debug_se_registra_tambien_el_detalle() {
-        let mensajes = mensajes_con(
-            |_| None,
-            |nombre| (nombre == NIVEL_REGISTRO).then(|| "debug".to_string()),
-        );
+        let mensajes = mensajes_con(&[nivel("debug")], |_, _| None);
 
         assert!(
             mensajes.contains("el detalle"),
@@ -118,10 +144,7 @@ mod tests {
 
     #[test]
     fn en_error_solo_se_registran_los_fallos() {
-        let mensajes = mensajes_con(
-            |_| None,
-            |nombre| (nombre == NIVEL_REGISTRO).then(|| "error".to_string()),
-        );
+        let mensajes = mensajes_con(&[nivel("error")], |_, _| None);
 
         assert!(
             mensajes.contains("un fallo") && !mensajes.contains("lo normal"),
@@ -131,10 +154,7 @@ mod tests {
 
     #[test]
     fn un_nivel_no_valido_se_avisa_y_se_registra_desde_info() {
-        let mensajes = mensajes_con(
-            |_| None,
-            |nombre| (nombre == NIVEL_REGISTRO).then(|| "detallado".to_string()),
-        );
+        let mensajes = mensajes_con(&[nivel("detallado")], |_, _| None);
 
         assert!(
             mensajes.contains("WARN") && mensajes.contains("valor=detallado"),
@@ -148,10 +168,9 @@ mod tests {
 
     #[test]
     fn el_nivel_de_zookeeper_va_antes_que_el_del_entorno() {
-        let mensajes = mensajes_con(
-            |_| Some("debug".to_string()),
-            |nombre| (nombre == NIVEL_REGISTRO).then(|| "error".to_string()),
-        );
+        let mensajes = mensajes_con(&[SERVIDOR, nivel("error")], |_, _| {
+            Some("debug".to_string())
+        });
 
         assert!(
             mensajes.contains("el detalle"),
@@ -161,14 +180,7 @@ mod tests {
 
     #[test]
     fn si_zookeeper_no_da_el_nivel_se_avisa_y_se_usa_el_del_entorno() {
-        let mensajes = mensajes_con(
-            |_| None,
-            |nombre| match nombre {
-                DIRECCION_ZOOKEEPER => Some("127.0.0.1:2181".to_string()),
-                NIVEL_REGISTRO => Some("debug".to_string()),
-                _ => None,
-            },
-        );
+        let mensajes = mensajes_con(&[SERVIDOR, nivel("debug")], |_, _| None);
 
         assert!(
             mensajes.contains("WARN") && mensajes.contains("ZooKeeper"),
@@ -200,9 +212,10 @@ mod tests {
     #[test]
     fn desde_el_entorno_se_lee_la_variable_del_proceso() {
         assert_eq!(
-            (Configuracion::desde_entorno().variable)(NIVEL_REGISTRO),
-            std::env::var(NIVEL_REGISTRO).ok(),
-            "la configuración debería leer {NIVEL_REGISTRO} del entorno del proceso"
+            Configuracion::desde_entorno().unwrap().nivel_registro,
+            std::env::var("AUTOESCUELA_NIVEL_REGISTRO")
+                .unwrap_or(NIVEL_POR_DEFECTO.name().to_string()),
+            "la configuración debería leer el nivel del entorno del proceso"
         );
     }
 }
