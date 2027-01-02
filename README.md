@@ -114,6 +114,14 @@ La agenda deja en los logs lo que pasa, como por qué no se pueden cargar los al
 se busca sustituto o con qué margen y a cuántos alumnos se llega. Cómo se eligen el servidor, el
 transporte, el formato y la biblioteca: [logs](docs/logs.md).
 
+Los logs se envían a VictoriaLogs, a la dirección que diga `AUTOESCUELA_LOGS`. Si no está, se
+envían a `http://localhost:9428/insert/opentelemetry/v1/logs`. Si el servidor no responde, esos
+logs se pierden, pero la búsqueda de sustituto no espera por ellos. Para tener uno en local:
+
+```bash
+docker run --rm -p 9428:9428 victoriametrics/victoria-logs:v1.57.0
+```
+
 Los alumnos se cargan del fichero que diga `AUTOESCUELA_ALUMNOS`. Si no está, se usa
 `datos/alumnos.csv`.
 

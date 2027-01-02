@@ -143,8 +143,10 @@ impl Agenda {
 mod tests {
     use super::*;
     use crate::codigo_postal::TIEMPO_A_UN_CONTIGUO;
-    use crate::configuracion::ALUMNOS_POR_DEFECTO;
-    use crate::registro_capturado::RegistroCapturado;
+    use crate::configuracion::{ALUMNOS_POR_DEFECTO, crear_logger};
+    use logforth::append::opentelemetry::opentelemetry::logs::AnyValue;
+    use logforth::record::Level;
+    use opentelemetry_sdk::logs::{InMemoryLogExporter, SdkLoggerProvider};
     use std::io::ErrorKind;
     use std::time::UNIX_EPOCH;
 
@@ -170,93 +172,73 @@ mod tests {
         dnis.iter().map(|dni| dni.to_string()).collect()
     }
 
-    fn agenda_con(clases: &[(SystemTime, &str)]) -> Result<Agenda, ErrorCrearAgenda> {
-        agenda_registrada_con(clases, Logger::noop())
+    struct LogsEnMemoria {
+        mensajes: InMemoryLogExporter,
+        destino: SdkLoggerProvider,
     }
 
-    fn agenda_registrada_con(
+    impl LogsEnMemoria {
+        fn new() -> Self {
+            let mensajes = InMemoryLogExporter::default();
+            let destino = SdkLoggerProvider::builder()
+                .with_simple_exporter(mensajes.clone())
+                .build();
+            LogsEnMemoria { mensajes, destino }
+        }
+
+        fn logger(&self) -> Logger {
+            crear_logger(Level::Info, self.destino.clone())
+        }
+
+        fn ultimo(&self, dato: &str) -> Option<AnyValue> {
+            let mensajes = self.mensajes.get_emitted_logs().unwrap();
+            let mut datos = mensajes.last()?.record.attributes_iter();
+            datos
+                .find(|(nombre, _)| nombre.as_str() == dato)
+                .map(|(_, valor)| valor.clone())
+        }
+    }
+
+    fn agenda_con(
         clases: &[(SystemTime, &str)],
-        registro: Logger,
+        logs: &LogsEnMemoria,
     ) -> Result<Agenda, ErrorCrearAgenda> {
-        Agenda::new(Path::new(ALUMNOS_POR_DEFECTO), clases, registro)
+        Agenda::new(Path::new(ALUMNOS_POR_DEFECTO), clases, logs.logger())
     }
 
-    fn agenda_con_una_clase() -> Agenda {
-        agenda_con(&[(a_las(INICIO_CLASE), ALUMNO_DE_LA_CLASE)]).unwrap()
+    fn agenda_con_una_clase(logs: &LogsEnMemoria) -> Agenda {
+        agenda_con(&[(a_las(INICIO_CLASE), ALUMNO_DE_LA_CLASE)], logs).unwrap()
     }
 
-    fn agenda_con_el_coche_ubicado() -> Agenda {
-        let mut agenda = agenda_con_una_clase();
+    fn agenda_con_el_coche_ubicado(logs: &LogsEnMemoria) -> Agenda {
+        let mut agenda = agenda_con_una_clase(logs);
         agenda.ubicar_coche(CodigoPostal::new(CODIGO_POSTAL_DEL_COCHE).unwrap());
         agenda
     }
 
     fn sustitutos_con_aviso_a_las(
         hora_aviso: Duration,
+        logs: &LogsEnMemoria,
     ) -> Result<HashSet<String>, ErrorBusquedaSustituto> {
-        let mut agenda = agenda_con_el_coche_ubicado();
+        let mut agenda = agenda_con_el_coche_ubicado(logs);
         agenda.cancelar_y_buscar_sustituto(a_las(INICIO_CLASE), a_las(hora_aviso))
     }
 
-    fn agenda_registrada_en(registro: &RegistroCapturado) -> Agenda {
-        agenda_registrada_con(
-            &[(a_las(INICIO_CLASE), ALUMNO_DE_LA_CLASE)],
-            registro.logger(),
-        )
-        .unwrap()
-    }
-
     #[test]
-    fn un_fichero_que_no_existe_da_error_y_queda_registrado() {
-        let registro = RegistroCapturado::default();
+    fn un_fichero_que_no_existe_da_error() {
+        let logs = LogsEnMemoria::new();
 
         assert_eq!(
-            Agenda::new(Path::new("no_existe.csv"), &[], registro.logger()).err(),
+            Agenda::new(Path::new("no_existe.csv"), &[], logs.logger()).err(),
             Some(ErrorCrearAgenda::AlumnosNoCargados(
                 ErrorCargaAlumnos::FicheroIlegible(ErrorKind::NotFound)
             )),
             "sin el fichero no hay alumnos que cargar"
         );
-        assert!(
-            registro.texto().contains("WARN") && registro.texto().contains("ruta=no_existe.csv"),
-            "debería quedar un aviso con la ruta que no se ha podido leer: {}",
-            registro.texto()
-        );
-    }
-
-    #[test]
-    fn queda_registrado_por_que_no_se_busca_sustituto() {
-        let registro = RegistroCapturado::default();
-        let mut agenda = agenda_registrada_en(&registro);
-
-        let _ = agenda.cancelar_y_buscar_sustituto(
-            a_las(INICIO_CLASE),
-            a_las(INICIO_CLASE - TIEMPO_A_UN_CONTIGUO),
-        );
-
-        assert!(
-            registro.texto().contains("WARN") && registro.texto().contains("SinUbicacionCoche"),
-            "debería quedar un aviso de que no se sabe dónde está el coche: {}",
-            registro.texto()
-        );
-    }
-
-    #[test]
-    fn queda_registrado_con_que_margen_y_a_cuantos_alumnos_se_llega() {
-        let registro = RegistroCapturado::default();
-        let mut agenda = agenda_registrada_en(&registro);
-        agenda.ubicar_coche(CodigoPostal::new(CODIGO_POSTAL_DEL_COCHE).unwrap());
-
-        let _ = agenda.cancelar_y_buscar_sustituto(
-            a_las(INICIO_CLASE),
-            a_las(INICIO_CLASE - TIEMPO_A_UN_CONTIGUO),
-        );
-
-        assert!(
-            registro.texto().contains("margen_minutos=10")
-                && registro.texto().contains("alcanzables=6"),
-            "con 10 minutos de margen se llega a los 6 alumnos de 18005, 18006 y 18007: {}",
-            registro.texto()
+        assert_eq!(
+            logs.ultimo("ruta"),
+            Some("no_existe.csv".into()),
+            "debería quedar en los logs la ruta que no se ha podido leer"
         );
     }
 
@@ -266,10 +248,16 @@ mod tests {
             (INICIO_CLASE, "a la misma hora en que empieza la clase"),
             (INICIO_CLASE + UN_MINUTO, "después de que empiece la clase"),
         ] {
+            let logs = LogsEnMemoria::new();
             assert_eq!(
-                sustitutos_con_aviso_a_las(hora_aviso),
+                sustitutos_con_aviso_a_las(hora_aviso, &logs),
                 Err(ErrorBusquedaSustituto::AvisoTardio),
                 "un aviso {motivo} no debería dejar margen"
+            );
+            assert_eq!(
+                logs.ultimo("error"),
+                Some("AvisoTardio".into()),
+                "debería quedar en los logs que se avisó {motivo}"
             );
         }
     }
@@ -301,24 +289,31 @@ mod tests {
                 "acaba justo cuando empieza la otra",
             ),
         ] {
+            let logs = LogsEnMemoria::new();
+            let clases = [INICIO_CLASE, hora_inicio].map(|hora| (a_las(hora), ALUMNO_DE_LA_CLASE));
+            let en_los_logs = error.as_ref().map(|_| "Solapada".into());
+            assert_eq!(agenda_con(&clases, &logs).err(), error, "la clase {motivo}");
             assert_eq!(
-                agenda_con(&[
-                    (a_las(INICIO_CLASE), ALUMNO_DE_LA_CLASE),
-                    (a_las(hora_inicio), ALUMNO_DE_LA_CLASE),
-                ])
-                .err(),
-                error,
-                "la clase {motivo}"
+                logs.ultimo("error"),
+                en_los_logs,
+                "en los logs solo debería haber un error si se pisan, y la clase {motivo}"
             );
         }
     }
 
     #[test]
     fn no_se_puede_agendar_una_clase_de_un_alumno_no_registrado() {
+        let logs = LogsEnMemoria::new();
+
         assert_eq!(
-            agenda_con(&[(a_las(INICIO_CLASE), NO_REGISTRADO)]).err(),
+            agenda_con(&[(a_las(INICIO_CLASE), NO_REGISTRADO)], &logs).err(),
             Some(ErrorCrearAgenda::AlumnoNoRegistrado),
             "el alumno {NO_REGISTRADO} no está registrado en la autoescuela"
+        );
+        assert_eq!(
+            logs.ultimo("dni_alumno"),
+            Some(NO_REGISTRADO.into()),
+            "debería quedar en los logs qué alumno no está registrado"
         );
     }
 
@@ -326,14 +321,20 @@ mod tests {
     fn se_sabe_a_que_alumnos_se_llega_con_el_margen_de_la_clase() {
         let aviso_justo_a_tiempo = INICIO_CLASE - TIEMPO_A_UN_CONTIGUO;
         let en_18006 = alumnos(&EN_18006);
+        let logs = LogsEnMemoria::new();
 
         assert_eq!(
-            sustitutos_con_aviso_a_las(aviso_justo_a_tiempo),
+            sustitutos_con_aviso_a_las(aviso_justo_a_tiempo, &logs),
             Ok(&en_18006 | &alumnos(&EN_18005_Y_18007_SALVO_QUIEN_CANCELA)),
             "con el margen justo para ir a un contiguo se llega a 18006 y a sus contiguos 18005 y 18007, pero no a 18004, y no sale {ALUMNO_DE_LA_CLASE}, que es quien cancela"
         );
         assert_eq!(
-            sustitutos_con_aviso_a_las(aviso_justo_a_tiempo + UN_MINUTO),
+            (logs.ultimo("margen_minutos"), logs.ultimo("alcanzables")),
+            (Some(10.into()), Some(6.into())),
+            "debería quedar en los logs con qué margen y a cuántos alumnos se llega"
+        );
+        assert_eq!(
+            sustitutos_con_aviso_a_las(aviso_justo_a_tiempo + UN_MINUTO, &logs),
             Ok(en_18006),
             "con un minuto menos no da tiempo a ir a ningún contiguo, solo se llega a 18006"
         );
@@ -341,7 +342,7 @@ mod tests {
 
     #[test]
     fn el_margen_se_cuenta_desde_el_primer_aviso_de_cancelacion() {
-        let mut agenda = agenda_con_el_coche_ubicado();
+        let mut agenda = agenda_con_el_coche_ubicado(&LogsEnMemoria::new());
         let con_el_primer_aviso = agenda.cancelar_y_buscar_sustituto(
             a_las(INICIO_CLASE),
             a_las(INICIO_CLASE - TIEMPO_A_UN_CONTIGUO),
@@ -356,7 +357,8 @@ mod tests {
 
     #[test]
     fn sin_saber_donde_esta_el_coche_no_se_busca_sustituto() {
-        let mut agenda = agenda_con_una_clase();
+        let logs = LogsEnMemoria::new();
+        let mut agenda = agenda_con_una_clase(&logs);
 
         assert_eq!(
             agenda.cancelar_y_buscar_sustituto(
@@ -365,6 +367,11 @@ mod tests {
             ),
             Err(ErrorBusquedaSustituto::SinUbicacionCoche),
             "sin la ubicación del coche no se sabe desde dónde ir a por el sustituto"
+        );
+        assert_eq!(
+            logs.ultimo("error"),
+            Some("SinUbicacionCoche".into()),
+            "debería quedar en los logs que no se sabe dónde está el coche"
         );
     }
 }
