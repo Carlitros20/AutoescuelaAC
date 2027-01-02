@@ -27,18 +27,18 @@ pub struct Agenda {
     clases: BTreeMap<SystemTime, Clase>,
     alumnos: AlumnosRegistrados,
     ubicacion_coche: Option<CodigoPostal>,
-    registro: Logger,
+    logger: Logger,
 }
 
 impl Agenda {
     pub fn new(
         ruta_alumnos: &Path,
         clases: &[(SystemTime, &str)],
-        registro: Logger,
+        logger: Logger,
     ) -> Result<Self, ErrorCrearAgenda> {
         let alumnos = AlumnosRegistrados::desde_fichero(ruta_alumnos).map_err(|error| {
             warn!(
-                &registro,
+                &logger,
                 [
                     "error" = debug(&error),
                     "ruta" = display(ruta_alumnos.display())
@@ -51,12 +51,12 @@ impl Agenda {
             clases: BTreeMap::new(),
             alumnos,
             ubicacion_coche: None,
-            registro,
+            logger,
         };
         for &(inicio, dni_alumno) in clases {
             agenda.agendar(inicio, dni_alumno).inspect_err(|error| {
                 warn!(
-                    &agenda.registro,
+                    &agenda.logger,
                     [
                         "error" = debug(error),
                         "inicio" = debug(inicio),
@@ -66,7 +66,7 @@ impl Agenda {
                 )
             })?;
         }
-        info!(&agenda.registro, ["clases" = clases.len()], "agenda creada");
+        info!(&agenda.logger, ["clases" = clases.len()], "agenda creada");
         Ok(agenda)
     }
 
@@ -98,7 +98,7 @@ impl Agenda {
     ) -> Result<HashSet<String>, ErrorBusquedaSustituto> {
         self.buscar_sustituto(inicio, aviso).inspect_err(|error| {
             warn!(
-                &self.registro,
+                &self.logger,
                 [
                     "error" = debug(error),
                     "inicio" = debug(inicio),
@@ -128,7 +128,7 @@ impl Agenda {
         let mut alcanzables = self.alumnos.alcanzables_desde(coche, margen);
         alcanzables.remove(&clase.dni_alumno);
         info!(
-            &self.registro,
+            &self.logger,
             [
                 "margen_minutos" = margen.as_secs() / 60,
                 "alcanzables" = alcanzables.len()

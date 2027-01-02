@@ -110,17 +110,17 @@ sistemas y esas versiones: [integración continua](docs/integracion-continua.md)
 
 ## Logs y configuración
 
-La agenda registra lo que pasa, como por qué no se pueden cargar los alumnos, por qué no se
-busca sustituto o con qué margen y a cuántos alumnos se llega. Cómo se eligen el servidor, el
+La agenda deja en los logs lo que pasa, como por qué no se pueden cargar los alumnos, por qué no
+se busca sustituto o con qué margen y a cuántos alumnos se llega. Cómo se eligen el servidor, el
 transporte, el formato y la biblioteca: [logs](docs/logs.md).
 
 Los alumnos se cargan del fichero que diga `AUTOESCUELA_ALUMNOS`. Si no está, se usa
 `datos/alumnos.csv`.
 
-El nivel del registro (`error`, `warn`, `info` o `debug`) se lee del nodo
-`/autoescuela/nivel_registro` de ZooKeeper, si `AUTOESCUELA_ZOOKEEPER` tiene su dirección. Si
-no contesta en un segundo o no tiene el nivel, se lee de `AUTOESCUELA_NIVEL_REGISTRO`, y si
-tampoco está, se usa `info`. Por qué se configura así: [configuración](docs/configuracion.md).
+El nivel de los logs (`error`, `warn`, `info` o `debug`) se lee del nodo
+`/autoescuela/nivel_logs` de ZooKeeper, si `AUTOESCUELA_ZOOKEEPER` tiene su dirección. Si no
+contesta en un segundo o no tiene el nivel, se lee de `AUTOESCUELA_NIVEL_LOGS`, y si tampoco
+está, se usa `info`. Por qué se configura así: [configuración](docs/configuracion.md).
 
 ## Planificación del proyecto
 El proyecto se ha planificado en historias de usuario, milestones y user

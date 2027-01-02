@@ -9,15 +9,15 @@ use std::time::Duration;
 const PREFIJO: &str = "AUTOESCUELA";
 const ALUMNOS: &str = "alumnos";
 pub(crate) const ALUMNOS_POR_DEFECTO: &str = "datos/alumnos.csv";
-const NIVEL_REGISTRO: &str = "nivel_registro";
+const NIVEL_LOGS: &str = "nivel_logs";
 const NIVEL_POR_DEFECTO: Level = Level::Info;
 const DIRECCION_ZOOKEEPER: &str = "zookeeper";
-const NODO_NIVEL_REGISTRO: &str = "/autoescuela/nivel_registro";
+const NODO_NIVEL_LOGS: &str = "/autoescuela/nivel_logs";
 const ESPERA_MAXIMA: Duration = Duration::from_secs(1);
 
 pub struct Configuracion {
     alumnos: PathBuf,
-    nivel_registro: String,
+    nivel_logs: String,
     sin_servidor: bool,
 }
 
@@ -32,19 +32,19 @@ impl Configuracion {
     ) -> Result<Self, ConfigError> {
         let valores = Config::builder()
             .set_default(ALUMNOS, ALUMNOS_POR_DEFECTO)?
-            .set_default(NIVEL_REGISTRO, NIVEL_POR_DEFECTO.name())?
+            .set_default(NIVEL_LOGS, NIVEL_POR_DEFECTO.name())?
             .add_source(entorno);
         let direccion = valores.build_cloned()?.get_string(DIRECCION_ZOOKEEPER).ok();
         let del_servidor = direccion
             .as_deref()
-            .and_then(|direccion| servidor(direccion, NODO_NIVEL_REGISTRO));
+            .and_then(|direccion| servidor(direccion, NODO_NIVEL_LOGS));
         let sin_servidor = direccion.is_some() && del_servidor.is_none();
         let valores = valores
-            .set_override_option(NIVEL_REGISTRO, del_servidor)?
+            .set_override_option(NIVEL_LOGS, del_servidor)?
             .build()?;
         Ok(Configuracion {
             alumnos: valores.get_string(ALUMNOS)?.into(),
-            nivel_registro: valores.get_string(NIVEL_REGISTRO)?,
+            nivel_logs: valores.get_string(NIVEL_LOGS)?,
             sin_servidor,
         })
     }
@@ -53,13 +53,13 @@ impl Configuracion {
         &self.alumnos
     }
 
-    pub fn registro(&self) -> Logger {
-        self.registro_en(Stdout::new())
+    pub fn logger(&self) -> Logger {
+        self.logger_hacia(Stdout::new())
     }
 
-    fn registro_en(&self, salida: impl Append) -> Logger {
-        let nivel = self.nivel_registro.parse::<Level>().ok();
-        let registro = logforth::builder()
+    fn logger_hacia(&self, salida: impl Append) -> Logger {
+        let nivel = self.nivel_logs.parse::<Level>().ok();
+        let logger = logforth::builder()
             .filter(LevelFilter::MoreSevereEqual(
                 nivel.unwrap_or(NIVEL_POR_DEFECTO),
             ))
@@ -67,19 +67,19 @@ impl Configuracion {
             .build();
         if self.sin_servidor {
             warn!(
-                &registro,
-                ["nodo" = NODO_NIVEL_REGISTRO],
-                "ZooKeeper no da el nivel de registro, se usa el del entorno"
+                &logger,
+                ["nodo" = NODO_NIVEL_LOGS],
+                "ZooKeeper no da el nivel de los logs, se usa el del entorno"
             );
         }
         if nivel.is_none() {
             warn!(
-                &registro,
-                ["valor" = self.nivel_registro],
-                "nivel de registro no válido, se usa el de por defecto"
+                &logger,
+                ["valor" = self.nivel_logs],
+                "nivel de los logs no válido, se usa el de por defecto"
             );
         }
-        registro
+        logger
     }
 }
 
@@ -106,7 +106,7 @@ mod tests {
     const SERVIDOR: (&str, &str) = ("AUTOESCUELA_ZOOKEEPER", "127.0.0.1:2181");
 
     fn nivel(valor: &str) -> (&str, &str) {
-        ("AUTOESCUELA_NIVEL_REGISTRO", valor)
+        ("AUTOESCUELA_NIVEL_LOGS", valor)
     }
 
     fn configuracion_con(
@@ -126,7 +126,7 @@ mod tests {
         servidor: fn(&str, &str) -> Option<String>,
     ) -> String {
         let capturado = RegistroCapturado::default();
-        let registro = configuracion_con(variables, servidor).registro_en(capturado.clone());
+        let registro = configuracion_con(variables, servidor).logger_hacia(capturado.clone());
         error!(&registro, "un fallo");
         info!(&registro, "lo normal");
         debug!(&registro, "el detalle");
@@ -228,7 +228,7 @@ mod tests {
     fn un_zookeeper_que_no_contesta_no_hace_esperar_mas_del_maximo() {
         let inicio = std::time::Instant::now();
 
-        let nivel = leer_de_zookeeper("10.255.255.1:2181", NODO_NIVEL_REGISTRO);
+        let nivel = leer_de_zookeeper("10.255.255.1:2181", NODO_NIVEL_LOGS);
 
         assert_eq!(
             nivel, None,
@@ -244,9 +244,8 @@ mod tests {
     #[test]
     fn desde_el_entorno_se_lee_la_variable_del_proceso() {
         assert_eq!(
-            Configuracion::desde_entorno().unwrap().nivel_registro,
-            std::env::var("AUTOESCUELA_NIVEL_REGISTRO")
-                .unwrap_or(NIVEL_POR_DEFECTO.name().to_string()),
+            Configuracion::desde_entorno().unwrap().nivel_logs,
+            std::env::var("AUTOESCUELA_NIVEL_LOGS").unwrap_or(NIVEL_POR_DEFECTO.name().to_string()),
             "la configuración debería leer el nivel del entorno del proceso"
         );
     }
