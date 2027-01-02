@@ -12,17 +12,27 @@ Un servidor se tiene en cuenta si:
 
 Entre los que los cumplen se elige el que menos memoria usa con los mismos logs, para que la autoescuela lo pueda tener en una máquina pequeña.
 
+Se han buscado en el [mapa de la CNCF](https://landscape.cncf.io/) y en [awesome-sysadmin](https://github.com/awesome-foss/awesome-sysadmin), y se ha enviado a cada uno 10.000 mensajes como los de la agenda. VictoriaLogs 1.57.0 usa 37 MiB de memoria, Quickwit 0.9.3 usa 62, Loki 3.6.24 usa 70, Parseable 3.2.10 usa 182, OpenObserve 1.3.0 usa 403 y OpenSearch 3.10.1, con su configuración por defecto, 1546.
+
+Se usa [VictoriaLogs](https://docs.victoriametrics.com/victorialogs/).
+
 ## Transporte
 
 Un transporte se tiene en cuenta si envía cada dato del mensaje por separado, para poder buscar por él.
 
 Entre los que lo cumplen se elige el que aceptan más servidores de los que se han tenido en cuenta, para poder cambiar de servidor sin tocar el código.
 
+[OpenTelemetry](https://opentelemetry.io/docs/specs/otlp/) lo aceptan cinco de los seis, todos menos OpenSearch. La API `_bulk` de Elasticsearch la aceptan cuatro: VictoriaLogs, Quickwit, OpenObserve y OpenSearch. Syslog, solo VictoriaLogs.
+
+Se usa OpenTelemetry por HTTP.
+
 ## Formato
 
 Un formato se tiene en cuenta si conserva el nombre de cada dato, porque sin él no se puede buscar.
 
 Entre los que lo cumplen se elige el que el servidor entiende sin configurar nada más. Si el transporte ya fija el formato, se usa ese.
+
+OpenTelemetry ya lo fija: cada mensaje lleva su texto, su nivel y sus datos, cada uno con su nombre.
 
 ## Biblioteca
 
