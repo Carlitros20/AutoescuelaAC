@@ -129,7 +129,8 @@ Los alumnos se cargan del fichero que diga `AUTOESCUELA_ALUMNOS`. Si no está, s
 El nivel de los logs (`error`, `warn`, `info` o `debug`) se lee del nodo
 `/autoescuela/nivel_logs` de ZooKeeper, si `AUTOESCUELA_ZOOKEEPER` tiene su dirección. Si no
 contesta en un segundo o no tiene el nivel, se lee de `AUTOESCUELA_NIVEL_LOGS`, y si tampoco
-está, se usa `info`. Por qué se configura así: [configuración](docs/configuracion.md).
+está, se usa `info`. Cómo se eligen la biblioteca y el servidor:
+[configuración](docs/configuracion.md).
 
 ## Planificación del proyecto
 El proyecto se ha planificado en historias de usuario, milestones y user
