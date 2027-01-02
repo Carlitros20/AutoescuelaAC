@@ -116,7 +116,8 @@ transporte, el formato y la biblioteca: [logs](docs/logs.md).
 
 Los logs se envían a VictoriaLogs, a la dirección que diga `AUTOESCUELA_LOGS`. Si no está, se
 envían a `http://localhost:9428/insert/opentelemetry/v1/logs`. Si el servidor no responde, esos
-logs se pierden, pero la búsqueda de sustituto no espera por ellos. Para tener uno en local:
+logs se pierden, pero la búsqueda de sustituto no espera por ellos. Las horas salen en UTC. Para
+tener uno en local:
 
 ```bash
 docker run --rm -p 9428:9428 victoriametrics/victoria-logs:v1.57.0

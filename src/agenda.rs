@@ -1,6 +1,7 @@
 use crate::alumnos_registrados::{AlumnosRegistrados, ErrorCargaAlumnos};
 use crate::clase::Clase;
 use crate::codigo_postal::CodigoPostal;
+use humantime::format_rfc3339_seconds;
 use logforth::kv::{debug, display};
 use logforth::{Logger, info, warn};
 use std::collections::{BTreeMap, HashSet};
@@ -59,7 +60,7 @@ impl Agenda {
                     &agenda.logger,
                     [
                         "error" = debug(error),
-                        "inicio" = debug(inicio),
+                        "inicio" = display(format_rfc3339_seconds(inicio)),
                         "dni_alumno" = dni_alumno
                     ],
                     "no se puede agendar la clase"
@@ -101,8 +102,8 @@ impl Agenda {
                 &self.logger,
                 [
                     "error" = debug(error),
-                    "inicio" = debug(inicio),
-                    "aviso" = debug(aviso)
+                    "inicio" = display(format_rfc3339_seconds(inicio)),
+                    "aviso" = display(format_rfc3339_seconds(aviso))
                 ],
                 "no se puede buscar sustituto"
             )
@@ -372,6 +373,11 @@ mod tests {
             logs.ultimo("error"),
             Some("SinUbicacionCoche".into()),
             "debería quedar en los logs que no se sabe dónde está el coche"
+        );
+        assert_eq!(
+            logs.ultimo("inicio"),
+            Some("1970-01-01T17:00:00Z".into()),
+            "debería quedar en los logs a qué hora era la clase, para poder buscarla"
         );
     }
 }
