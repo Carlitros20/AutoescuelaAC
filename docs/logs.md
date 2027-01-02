@@ -44,3 +44,11 @@ Una biblioteca se tiene en cuenta si:
 4. Está mantenida: ha publicado una versión en el último año. Si está abandonada, sus fallos se quedan sin arreglar y habría que cambiarla por otra.
 
 Entre las que los cumplen se elige la que necesita menos código propio para enviar los logs al servidor y para comprobarlos en los tests, porque ese código también hay que mantenerlo.
+
+Los cumplen tres de las que hay en [crates.io](https://crates.io/): [logforth](https://docs.rs/logforth), [spdlog-rs](https://docs.rs/spdlog-rs) y [emit](https://docs.rs/emit). Con cada una se ha escrito la misma agenda, se ha enviado un mensaje a VictoriaLogs y se ha comprobado en un test:
+
+- Con logforth basta con darle el nivel y el destino. En los tests se usa el destino en memoria que ya trae OpenTelemetry.
+- Con spdlog-rs los tests son iguales, pero hay que darle un formato para que no repita los datos dentro del texto y tratar los errores que puede dar al crear el *logger*.
+- Con emit hay que pedirle que envíe los últimos mensajes antes de cerrar y, en los tests, guardar los mensajes con código propio.
+
+Se usa logforth.
