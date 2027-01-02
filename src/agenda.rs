@@ -1,15 +1,17 @@
-use crate::alumnos_registrados::AlumnosRegistrados;
+use crate::alumnos_registrados::{AlumnosRegistrados, ErrorCargaAlumnos};
 use crate::clase::Clase;
 use crate::codigo_postal::CodigoPostal;
-use logforth::kv::debug;
+use logforth::kv::{debug, display};
 use logforth::{Logger, info, warn};
 use std::collections::{BTreeMap, HashSet};
+use std::path::Path;
 use std::time::{Duration, SystemTime};
 
 const DURACION_CLASE: Duration = Duration::from_secs(45 * 60);
 
 #[derive(Debug, PartialEq)]
 pub enum ErrorCrearAgenda {
+    AlumnosNoCargados(ErrorCargaAlumnos),
     Solapada,
     AlumnoNoRegistrado,
 }
@@ -30,10 +32,21 @@ pub struct Agenda {
 
 impl Agenda {
     pub fn new(
-        alumnos: AlumnosRegistrados,
+        ruta_alumnos: &Path,
         clases: &[(SystemTime, &str)],
         registro: Logger,
     ) -> Result<Self, ErrorCrearAgenda> {
+        let alumnos = AlumnosRegistrados::desde_fichero(ruta_alumnos).map_err(|error| {
+            warn!(
+                &registro,
+                [
+                    "error" = debug(&error),
+                    "ruta" = display(ruta_alumnos.display())
+                ],
+                "no se pueden cargar los alumnos"
+            );
+            ErrorCrearAgenda::AlumnosNoCargados(error)
+        })?;
         let mut agenda = Agenda {
             clases: BTreeMap::new(),
             alumnos,
@@ -132,7 +145,7 @@ mod tests {
     use crate::codigo_postal::TIEMPO_A_UN_CONTIGUO;
     use crate::configuracion::ALUMNOS_POR_DEFECTO;
     use crate::registro_capturado::RegistroCapturado;
-    use std::path::Path;
+    use std::io::ErrorKind;
     use std::time::UNIX_EPOCH;
 
     const INICIO_CLASE: Duration = Duration::from_secs(17 * 60 * 60);
@@ -165,10 +178,7 @@ mod tests {
         clases: &[(SystemTime, &str)],
         registro: Logger,
     ) -> Result<Agenda, ErrorCrearAgenda> {
-        let alumnos =
-            AlumnosRegistrados::desde_fichero(Path::new(ALUMNOS_POR_DEFECTO), &Logger::noop())
-                .unwrap();
-        Agenda::new(alumnos, clases, registro)
+        Agenda::new(Path::new(ALUMNOS_POR_DEFECTO), clases, registro)
     }
 
     fn agenda_con_una_clase() -> Agenda {
@@ -194,6 +204,24 @@ mod tests {
             registro.logger(),
         )
         .unwrap()
+    }
+
+    #[test]
+    fn un_fichero_que_no_existe_da_error_y_queda_registrado() {
+        let registro = RegistroCapturado::default();
+
+        assert_eq!(
+            Agenda::new(Path::new("no_existe.csv"), &[], registro.logger()).err(),
+            Some(ErrorCrearAgenda::AlumnosNoCargados(
+                ErrorCargaAlumnos::FicheroIlegible(ErrorKind::NotFound)
+            )),
+            "sin el fichero no hay alumnos que cargar"
+        );
+        assert!(
+            registro.texto().contains("WARN") && registro.texto().contains("ruta=no_existe.csv"),
+            "debería quedar un aviso con la ruta que no se ha podido leer: {}",
+            registro.texto()
+        );
     }
 
     #[test]

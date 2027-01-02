@@ -110,8 +110,8 @@ sistemas y esas versiones: [integración continua](docs/integracion-continua.md)
 
 ## Registro de actividad y configuración
 
-La agenda y la carga de alumnos registran lo que pasa, como por qué no se busca sustituto o
-con qué margen y a cuántos alumnos se llega. Por qué se usa logforth:
+La agenda registra lo que pasa, como por qué no se pueden cargar los alumnos, por qué no se
+busca sustituto o con qué margen y a cuántos alumnos se llega. Por qué se usa logforth:
 [registro de actividad](docs/registro-actividad.md).
 
 Los alumnos se cargan del fichero que diga `AUTOESCUELA_ALUMNOS`. Si no está, se usa
