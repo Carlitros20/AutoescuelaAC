@@ -108,11 +108,11 @@ Con cada push, CircleCI pasa los tests en esa imagen; GitHub Actions, con las ve
 y *nightly* de Rust, y Buildkite, con la mínima que pide `Cargo.toml`. Por qué se usan esos
 sistemas y esas versiones: [integración continua](docs/integracion-continua.md).
 
-## Registro de actividad y configuración
+## Logs y configuración
 
 La agenda registra lo que pasa, como por qué no se pueden cargar los alumnos, por qué no se
-busca sustituto o con qué margen y a cuántos alumnos se llega. Por qué se usa logforth:
-[registro de actividad](docs/registro-actividad.md).
+busca sustituto o con qué margen y a cuántos alumnos se llega. Cómo se eligen el servidor, el
+transporte, el formato y la biblioteca: [logs](docs/logs.md).
 
 Los alumnos se cargan del fichero que diga `AUTOESCUELA_ALUMNOS`. Si no está, se usa
 `datos/alumnos.csv`.
