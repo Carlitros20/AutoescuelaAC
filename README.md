@@ -108,6 +108,30 @@ Con cada push, CircleCI pasa los tests en esa imagen; GitHub Actions, con las ve
 y *nightly* de Rust, y Buildkite, con la mínima que pide `Cargo.toml`. Por qué se usan esos
 sistemas y esas versiones: [integración continua](docs/integracion-continua.md).
 
+## Logs y configuración
+
+La agenda deja en los logs lo que pasa, como por qué no se pueden cargar los alumnos, por qué no
+se busca sustituto o con qué margen y a cuántos alumnos se llega. Cómo se eligen el servidor, el
+transporte, el formato y la biblioteca: [logs](docs/logs.md).
+
+Los logs se envían a VictoriaLogs, a la dirección que diga `AUTOESCUELA_LOGS`. Si no está, se
+envían a `http://localhost:9428/insert/opentelemetry/v1/logs`. Si el servidor no responde, esos
+logs se pierden, pero la búsqueda de sustituto no espera por ellos. Las horas salen en UTC. Para
+tener uno en local:
+
+```bash
+docker run --rm -p 9428:9428 victoriametrics/victoria-logs:v1.57.0
+```
+
+Los alumnos se cargan del fichero que diga `AUTOESCUELA_ALUMNOS`. Si no está, se usa
+`datos/alumnos.csv`.
+
+El nivel de los logs (`error`, `warn`, `info` o `debug`) se lee del nodo
+`/autoescuela/nivel_logs` de ZooKeeper, si `AUTOESCUELA_ZOOKEEPER` tiene su dirección. Si no
+contesta en un segundo o no tiene el nivel, se lee de `AUTOESCUELA_NIVEL_LOGS`, y si tampoco
+está, se usa `info`. Cómo se eligen la biblioteca y el servidor:
+[configuración](docs/configuracion.md).
+
 ## Planificación del proyecto
 El proyecto se ha planificado en historias de usuario, milestones y user
 journeys, siguiendo el objetivo 1 de la asignatura:

@@ -2,9 +2,19 @@
 name = "autoescuela-ac"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.91"
 
 [lib]
 path = "src/lib.rs"
 
 [dependencies]
+config = { version = "0.15.27", default-features = false }
+humantime = "2.4.0"
+logforth = { version = "0.34.0", features = ["append-opentelemetry"] }
+opentelemetry-otlp = { version = "0.33.1", default-features = false, features = ["logs", "http-proto", "reqwest-blocking-client"] }
+opentelemetry_sdk = { version = "0.33.1", default-features = false, features = ["logs"] }
+tokio = { version = "1.55.0", features = ["rt", "time"] }
+zookeeper-client = { version = "0.11.3", features = ["tokio"] }
+
+[dev-dependencies]
+opentelemetry_sdk = { version = "0.33.1", default-features = false, features = ["testing"] }
